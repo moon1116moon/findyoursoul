@@ -20,7 +20,7 @@ const DEFAULT_CLASH_NOTES: Record<string, string> = {
   裝著星光的音樂盒: "節奏一快就容易各自安靜，需要多一點溫柔翻譯",
   永不熄滅的壁爐火種: "兩團火靠得太近時既炙熱又考驗默契，一碰就亮",
   通往未知秘境的銀鑰匙: "一個想定下來、一個想往外走，像風與燈火的拉扯",
-  冬夜不凋的秘境花冠: "看事情的角度很不一樣，卻常常擦出意想不到的火花",
+  冬夜不凋的秘境花冠: "看事情的角度很不一樣，卻常常擦出意想不到的花花",
 };
 
 function getSoulmateLine(result: QuizResultItem): string {
@@ -110,7 +110,6 @@ export async function renderResultCardToCanvas(
   canvas.width = CARD_W;
   canvas.height = CARD_H;
 
-  // 1. 底圖
   const bgImg = await loadCorsImage(STARRY_RESULT_BG_URL);
   if (bgImg) {
     ctx.drawImage(bgImg, 0, 0, CARD_W, CARD_H);
@@ -126,7 +125,6 @@ export async function renderResultCardToCanvas(
   const innerWidth = CARD_W - innerLeft * 2;
   const centerX = CARD_W / 2;
 
-  // 2. 頂部標題
   ctx.textAlign = "center";
   ctx.fillStyle = "#8c6223";
   ctx.font = "700 24px 'Noto Serif TC', serif";
@@ -152,7 +150,6 @@ export async function renderResultCardToCanvas(
     cursorY += 8;
   }
 
-  // 3. 插畫
   if (result.resultImage) {
     const giftImg = await loadCorsImage(result.resultImage);
     if (giftImg) {
@@ -178,7 +175,6 @@ export async function renderResultCardToCanvas(
     cursorY += 8;
   }
 
-  // 標籤
   if (result.keywords?.length) {
     ctx.font = "700 18.5px 'Noto Serif TC', serif";
     const padX = 14;
@@ -211,7 +207,6 @@ export async function renderResultCardToCanvas(
     cursorY += pillH + 16;
   }
 
-  // 4. 三段解析
   const sections = [
     { label: "✦ 靈魂內在特質", body: result.innerEssence },
     { label: "✦ 朋友眼中的你", body: result.throughOthersEyes },
@@ -254,7 +249,6 @@ export async function renderResultCardToCanvas(
     cursorY += boxH + 11;
   }
 
-  // 5. 底部共鳴夥伴
   const line1 = getSoulmateLine(result);
   const line2 = getClashLine(result);
   ctx.font = "600 18.5px 'Noto Serif TC', serif";
@@ -269,7 +263,6 @@ export async function renderResultCardToCanvas(
   ctx.fillText(line1, pairStartX, 1172, maxPairW);
   ctx.fillText(line2, pairStartX, 1204, maxPairW);
 
-  // 6. 底部題名
   ctx.textAlign = "center";
   ctx.fillStyle = "#6d583c";
   ctx.font = "600 18px 'Noto Serif TC', serif";
@@ -323,229 +316,299 @@ export default function ResultShareCard({
   const clashLine = getClashLine(result);
 
   return (
-    <div style={{ marginBottom: 22 }}>
-      {/* 網頁原生渲染結果卡：等比、滿版、完全落在星夜底圖上 */}
+    <div className="result-card-container" style={{ width: "100%", maxWidth: 1040, margin: "0 auto", padding: "12px 16px" }}>
+      {/* 
+        高階響應式排版：
+        - 桌面端：左側展示完整卷軸，右側懸浮操作區與導引（防止桌面端空洞或過長截斷）
+        - 行動端：滿版卷軸自然滾動，操作按鈕自然跟在下方
+      */}
       <div
+        className="responsive-layout"
         style={{
-          position: "relative",
-          maxWidth: 480,
-          margin: "0 auto",
-          borderRadius: 16,
-          overflow: "hidden",
-          border: "1.5px solid rgba(182, 137, 60, 0.72)",
-          boxShadow: "0 18px 40px rgba(7, 11, 22, 0.45)",
-          backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
-          backgroundSize: "100% 100%",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-          // 設定與底圖 1080:1440 相同的黃金比例 (3:4)，絕不縱向拉伸變形
-          aspectRatio: "1080 / 1440",
-          boxSizing: "border-box",
           display: "flex",
-          flexDirection: "column",
-          // 頂部與底部精準避開星空拱門與卷軸軸心，內容集中在羊皮紙中央
-          padding: "24.5% 15% 13.5%",
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignItems: "flex-start",
+          gap: 24,
         }}
       >
+        {/* 左側 / 中央：卷軸本體 */}
         <div
+          className="scroll-card-body"
           style={{
-            flex: 1,
+            flex: "1 1 480px",
+            maxWidth: 520,
+            width: "100%",
+            position: "relative",
+            borderRadius: 18,
+            overflow: "hidden",
+            border: "1.5px solid rgba(182, 137, 60, 0.72)",
+            boxShadow: "0 22px 50px rgba(7, 11, 22, 0.5)",
+            background: "linear-gradient(180deg, #131c38 0%, #0d1428 100%)",
             display: "flex",
             flexDirection: "column",
-            justifyContent: "space-between",
-            height: "100%",
           }}
         >
-          {/* 頂部標題區 */}
-          <div style={{ textAlign: "center" }}>
+          {/* 1. 頂部星空拱門區 (固定高度與比例) */}
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              aspectRatio: "1080 / 312",
+              backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
+              backgroundSize: "100% auto",
+              backgroundPosition: "top center",
+              backgroundRepeat: "no-repeat",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "flex-end",
+              paddingBottom: "8px",
+            }}
+          >
             <div
               style={{
-                fontSize: "clamp(10.5px, 2.8vw, 12.5px)",
+                textAlign: "center",
+                fontSize: "clamp(11px, 2.6vw, 13px)",
                 fontWeight: 800,
-                color: "#8c6223",
-                letterSpacing: "0.14em",
-                marginBottom: "1%",
+                color: "#E2C275",
+                letterSpacing: "0.15em",
+                marginBottom: 4,
               }}
             >
               ✦ 你的命定占卜結果 ✦
             </div>
+          </div>
 
-            <h2
-              style={{
-                margin: "0 0 1%",
-                fontSize: "clamp(17px, 4.8vw, 25px)",
-                fontWeight: 900,
-                lineHeight: 1.25,
-                color: "#7d1d20",
-                textWrap: "balance",
-              }}
-            >
-              {result.title}
-            </h2>
-
-            {result.subtitle && (
-              <p
+          {/* 2. 中段羊皮紙內容區 (高度 auto 自適應！絕不截斷，文字再多都能自然長高) */}
+          <div
+            style={{
+              width: "100%",
+              backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
+              backgroundSize: "100% auto",
+              backgroundPosition: "center 22%",
+              padding: "0 clamp(20px, 6vw, 36px) 16px",
+              boxSizing: "border-box",
+            }}
+          >
+            <div style={{ textAlign: "center" }}>
+              <h2
                 style={{
-                  margin: "0 auto 2%",
-                  maxWidth: 320,
-                  fontSize: "clamp(10.5px, 2.7vw, 13px)",
-                  fontWeight: 600,
-                  color: "#5b4a36",
-                  lineHeight: 1.4,
+                  margin: "4px 0 10px",
+                  fontSize: "clamp(20px, 5.2vw, 26px)",
+                  fontWeight: 900,
+                  lineHeight: 1.35,
+                  color: "#7d1d20",
                   textWrap: "balance",
                 }}
               >
-                {result.subtitle}
-              </p>
-            )}
+                {result.title}
+              </h2>
 
-            {/* 插畫 */}
-            {result.resultImage && (
-              <div
-                style={{
-                  maxHeight: "clamp(90px, 17vh, 124px)",
-                  margin: "1% auto 2%",
-                  display: "flex",
-                  justifyContent: "center",
-                }}
-              >
-                <img
-                  src={result.resultImage}
-                  alt={result.title}
-                  style={{
-                    maxWidth: "100%",
-                    maxHeight: "100%",
-                    objectFit: "contain",
-                    display: "block",
-                    borderRadius: 8,
-                    filter: "drop-shadow(0 6px 12px rgba(58, 36, 12, 0.22))",
-                  }}
-                />
-              </div>
-            )}
-
-            {/* 標籤 */}
-            {result.keywords?.length > 0 && (
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  justifyContent: "center",
-                  gap: "4px",
-                  marginBottom: "2%",
-                }}
-              >
-                {result.keywords.slice(0, 4).map((kw) => (
-                  <span
-                    key={kw}
-                    style={{
-                      fontSize: "clamp(9.5px, 2.5vw, 11px)",
-                      fontWeight: 700,
-                      color: "#5d431d",
-                      padding: "1px 7px",
-                      borderRadius: 999,
-                      background: "rgba(255, 250, 238, 0.74)",
-                      border: "1px solid rgba(182, 137, 60, 0.4)",
-                    }}
-                  >
-                    #{kw}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* 三段解析區 */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "2.5%" }}>
-            {[
-              { title: "✦ 靈魂內在特質", content: result.innerEssence },
-              { title: "✦ 朋友眼中的你", content: result.throughOthersEyes },
-              { title: "✦ 魔法處方箋", content: result.prescription },
-            ].map((sec, idx) => (
-              <div
-                key={idx}
-                style={{
-                  padding: "2% 3%",
-                  borderRadius: 10,
-                  background: "rgba(255, 250, 238, 0.74)",
-                  border: "1px solid rgba(182, 137, 60, 0.36)",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: "clamp(11px, 2.8vw, 13.5px)",
-                    fontWeight: 900,
-                    color: "#4b3822",
-                    marginBottom: "1px",
-                  }}
-                >
-                  {sec.title}
-                </div>
+              {result.subtitle && (
                 <p
                   style={{
-                    margin: 0,
-                    fontSize: "clamp(10px, 2.6vw, 12.5px)",
+                    margin: "0 auto 16px",
+                    maxWidth: 420,
+                    fontSize: "clamp(12px, 3vw, 13.5px)",
+                    fontWeight: 600,
+                    color: "#5b4a36",
                     lineHeight: 1.5,
-                    color: "#2b2015",
-                    display: "-webkit-box",
-                    WebkitLineClamp: 3,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
+                    textWrap: "balance",
                   }}
                 >
-                  {sec.content}
+                  {result.subtitle}
+                </p>
+              )}
+
+              {/* 結果插畫 */}
+              {result.resultImage && (
+                <div
+                  style={{
+                    maxWidth: 240,
+                    margin: "4px auto 16px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
+                  <img
+                    src={result.resultImage}
+                    alt={result.title}
+                    style={{
+                      maxWidth: "100%",
+                      maxHeight: 140,
+                      width: "auto",
+                      height: "auto",
+                      objectFit: "contain",
+                      display: "block",
+                      borderRadius: 10,
+                      filter: "drop-shadow(0 8px 16px rgba(58, 36, 12, 0.25))",
+                    }}
+                  />
+                </div>
+              )}
+
+              {/* 關鍵字標籤 */}
+              {result.keywords?.length > 0 && (
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "center",
+                    gap: 6,
+                    marginBottom: 16,
+                  }}
+                >
+                  {result.keywords.slice(0, 4).map((kw) => (
+                    <span
+                      key={kw}
+                      style={{
+                        fontSize: "clamp(10.5px, 2.5vw, 11.5px)",
+                        fontWeight: 700,
+                        color: "#5d431d",
+                        padding: "2px 10px",
+                        borderRadius: 999,
+                        background: "rgba(255, 250, 238, 0.8)",
+                        border: "1px solid rgba(182, 137, 60, 0.45)",
+                      }}
+                    >
+                      #{kw}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 三大解析區塊 */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 12,
+                  background: "rgba(255, 250, 238, 0.82)",
+                  border: "1px solid rgba(182, 137, 60, 0.38)",
+                }}
+              >
+                <div style={{ fontSize: "clamp(13px, 3.2vw, 14.5px)", fontWeight: 900, color: "#4b3822", marginBottom: 5 }}>
+                  ✦ 靈魂內在特質
+                </div>
+                <p style={{ margin: 0, fontSize: "clamp(12.5px, 2.8vw, 13.5px)", lineHeight: 1.6, color: "#2b2015" }}>
+                  {result.innerEssence}
                 </p>
               </div>
-            ))}
+
+              <div
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 12,
+                  background: "rgba(255, 250, 238, 0.82)",
+                  border: "1px solid rgba(182, 137, 60, 0.38)",
+                }}
+              >
+                <div style={{ fontSize: "clamp(13px, 3.2vw, 14.5px)", fontWeight: 900, color: "#4b3822", marginBottom: 5 }}>
+                  ✦ 朋友眼中的你
+                </div>
+                <p style={{ margin: 0, fontSize: "clamp(12.5px, 2.8vw, 13.5px)", lineHeight: 1.6, color: "#2b2015" }}>
+                  {result.throughOthersEyes}
+                </p>
+              </div>
+
+              <div
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 12,
+                  background: "rgba(255, 250, 238, 0.82)",
+                  border: "1px solid rgba(182, 137, 60, 0.38)",
+                }}
+              >
+                <div style={{ fontSize: "clamp(13px, 3.2vw, 14.5px)", fontWeight: 900, color: "#4b3822", marginBottom: 5 }}>
+                  ✦ 魔法處方箋
+                </div>
+                <p style={{ margin: 0, fontSize: "clamp(12.5px, 2.8vw, 13.5px)", lineHeight: 1.6, color: "#2b2015" }}>
+                  {result.prescription}
+                </p>
+              </div>
+
+              {/* 底部夥伴與共鳴 */}
+              <div style={{ marginTop: 10, textAlign: "center" }}>
+                <div
+                  style={{
+                    display: "inline-block",
+                    textAlign: "left",
+                    fontSize: "clamp(11.5px, 2.5vw, 12.5px)",
+                    fontWeight: 600,
+                    lineHeight: 1.7,
+                    color: "#4a361f",
+                  }}
+                >
+                  <div style={{ marginBottom: 2 }}>{soulmateLine}</div>
+                  <div>{clashLine}</div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* 底部共鳴與題名 */}
-          <div style={{ marginTop: "2%", textAlign: "center" }}>
-            <div
-              style={{
-                display: "inline-block",
-                textAlign: "left",
-                fontSize: "clamp(9.5px, 2.5vw, 12px)",
-                fontWeight: 600,
-                lineHeight: 1.55,
-                color: "#4a361f",
-              }}
-            >
-              <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {soulmateLine}
-              </div>
-              <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {clashLine}
-              </div>
-            </div>
-            <div
-              style={{
-                marginTop: "1.5%",
-                fontSize: "clamp(9.5px, 2.5vw, 11px)",
-                fontWeight: 600,
-                color: "#6d583c",
-              }}
-            >
+          {/* 3. 底部卷軸收尾區 */}
+          <div
+            aria-hidden="true"
+            style={{
+              width: "100%",
+              aspectRatio: "1080 / 168",
+              backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
+              backgroundSize: "100% auto",
+              backgroundPosition: "bottom center",
+              backgroundRepeat: "no-repeat",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              paddingBottom: "8px",
+            }}
+          >
+            <span style={{ fontSize: 12, color: "#6d583c", fontWeight: 600 }}>
               《{quiz.title}》
-            </div>
+            </span>
           </div>
+        </div>
+
+        {/* 右側 / 下方：功能按鈕控制區 (桌面端置右、行動端置下) */}
+        <div
+          className="actions-side-panel"
+          style={{
+            flex: "1 1 280px",
+            maxWidth: 360,
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+            padding: "8px 0",
+          }}
+        >
+          <button
+            type="button"
+            className="btn-parchment"
+            disabled={rendering}
+            onClick={handleDownloadPng}
+            style={{
+              width: "100%",
+              padding: "14px 20px",
+              fontSize: 14.5,
+              fontWeight: 700,
+              borderRadius: 12,
+              background: "rgba(255, 251, 242, 0.9)",
+              border: "1.5px solid #b6893c",
+              color: "#4b3822",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+              cursor: "pointer",
+              transition: "transform 0.15s ease",
+            }}
+          >
+            {rendering ? "繪製圖卡中..." : "⬇ 下載典藏結果圖卡 (PNG)"}
+          </button>
         </div>
       </div>
 
-      {/* Canvas 僅在背景作高畫質 PNG 繪製下載，網頁前端不顯示，避免 Safari 破圖 */}
+      {/* 純背景畫布：僅用於下載，前端不呈現，絕不影響版面 */}
       <canvas ref={canvasRef} style={{ display: "none" }} aria-hidden="true" />
-
-      <div style={{ marginTop: 14, textAlign: "center" }}>
-        <button
-          type="button"
-          className="btn-parchment"
-          disabled={rendering}
-          onClick={handleDownloadPng}
-          style={{ fontSize: 13 }}
-        >
-          {rendering ? "繪製圖卡中..." : "⬇ 下載典藏結果圖卡（PNG）"}
-        </button>
-      </div>
     </div>
   );
 }
