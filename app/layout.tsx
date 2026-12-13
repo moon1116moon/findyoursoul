@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Noto_Serif_TC, IM_Fell_English } from "next/font/google";
+import { GA_ID } from "@/lib/analytics";
 import "./globals.css";
 
 const notoSerif = Noto_Serif_TC({
@@ -32,6 +34,23 @@ export default function RootLayout({
       <body>
         <div className="cloudinary-sanctuary-bg" aria-hidden="true" />
         <div className="page-shell">{children}</div>
+        {GA_ID ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                window.gtag = gtag;
+                gtag('js', new Date());
+                gtag('config', '${GA_ID}');
+              `}
+            </Script>
+          </>
+        ) : null}
       </body>
     </html>
   );

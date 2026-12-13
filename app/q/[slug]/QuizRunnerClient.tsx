@@ -3,8 +3,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { doc, increment, updateDoc } from "firebase/firestore";
+import { quizAnalytics } from "@/lib/analytics";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { calculateQuizResult } from "@/lib/quiz-engine";
+import {
+  playOptionPluck,
+  playRevealChord,
+  playStartChime,
+} from "@/lib/sanctuary-sound";
 import { QuizDoc } from "@/types/quiz";
 import ShareActionBar from "@/components/ShareActionBar";
 import ResultShareCard from "@/components/ResultShareCard";
@@ -19,6 +25,19 @@ const DEFAULT_INTROS: Record<string, string> = {
     "當喧囂與待辦事項把能量一點一滴抽乾，你的靈魂其實早有想去棲息的地方。走進夜空與花海交織的秘境，找出最適合你此刻喘息、回血與重啟的避難所。",
 };
 
+const REVEAL_MOTES = [
+  { left: "12%", top: "24%", size: 5, dx: "-10px", delay: "40ms" },
+  { left: "22%", top: "48%", size: 4, dx: "12px", delay: "110ms" },
+  { left: "31%", top: "18%", size: 6, dx: "-8px", delay: "70ms" },
+  { left: "44%", top: "34%", size: 4, dx: "14px", delay: "150ms" },
+  { left: "58%", top: "20%", size: 5, dx: "-12px", delay: "90ms" },
+  { left: "69%", top: "42%", size: 4, dx: "9px", delay: "130ms" },
+  { left: "78%", top: "22%", size: 6, dx: "11px", delay: "60ms" },
+  { left: "86%", top: "52%", size: 4, dx: "-11px", delay: "160ms" },
+  { left: "18%", top: "68%", size: 5, dx: "8px", delay: "180ms" },
+  { left: "82%", top: "66%", size: 5, dx: "-9px", delay: "140ms" },
+];
+
 function getArtworkVariant(slug: string) {
   if (slug.includes("grimoire")) return "grimoire" as const;
   if (slug.includes("sanctuary")) return "sanctuary" as const;
@@ -32,20 +51,39 @@ export default function QuizRunnerClient({
   initialQuiz: QuizDoc;
 }) {
   const [hasStarted, setHasStarted] = useState(false);
+  const [coverExiting, setCoverExiting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [stepDir, setStepDir] = useState<1 | -1>(1);
   const [answers, setAnswers] = useState<string[]>([]);
+  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showMotes, setShowMotes] = useState(false);
+
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+  const revealHandledRef = useRef(false);
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
 
   const isFinished = hasStarted && answers.length >= initialQuiz.questions.length;
   const currentQuestion = initialQuiz.questions[stepIndex];
   const computedResult = isFinished
     ? calculateQuizResult(initialQuiz, answers)
     : null;
+  const computedResultKey = computedResult?.key ?? "";
 
   const introText =
     initialQuiz.intro?.trim() ||
     DEFAULT_INTROS[initialQuiz.slug] ||
     initialQuiz.subtitle;
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isFirebaseConfigured) return;
@@ -55,31 +93,80 @@ export default function QuizRunnerClient({
   }, [initialQuiz.slug]);
 
   useEffect(() => {
-    if (!isFinished || !isFirebaseConfigured) return;
-    updateDoc(doc(db, "quizzes", initialQuiz.slug), {
-      "stats.completions": increment(1),
-    }).catch(() => {});
-  }, [isFinished, initialQuiz.slug]);
+    if (!isFinished) {
+      revealHandledRef.current = false;
+      setShowMotes(false);
+      return;
+    }
+
+    if (!revealHandledRef.current) {
+      revealHandledRef.current = true;
+      playRevealChord(soundEnabledRef.current);
+      if (computedResultKey) {
+        quizAnalytics.completeQuiz(initialQuiz.slug, computedResultKey);
+      }
+      if (isFirebaseConfigured) {
+        updateDoc(doc(db, "quizzes", initialQuiz.slug), {
+          "stats.completions": increment(1),
+        }).catch(() => {});
+      }
+    }
+
+    setShowMotes(true);
+    const moteTimer = window.setTimeout(() => setShowMotes(false), 1450);
+
+    return () => window.clearTimeout(moteTimer);
+  }, [isFinished, initialQuiz.slug, computedResultKey]);
 
   const handleStartQuiz = () => {
-    setAnswers([]);
-    setStepIndex(0);
-    setHasStarted(true);
+    if (coverExiting) return;
+    playStartChime(soundEnabled);
+    quizAnalytics.startQuiz(initialQuiz.slug, initialQuiz.category);
+    setCoverExiting(true);
+
+    transitionTimerRef.current = window.setTimeout(() => {
+      setAnswers([]);
+      setStepIndex(0);
+      setStepDir(1);
+      setPendingOptionId(null);
+      setCoverExiting(false);
+      setHasStarted(true);
+    }, 180);
   };
 
   const handlePickOption = (optionId: string) => {
-    const nextAnswers = [...answers];
-    nextAnswers[stepIndex] = optionId;
-    setAnswers(nextAnswers);
+    if (pendingOptionId) return;
+    setPendingOptionId(optionId);
+    playOptionPluck(soundEnabled, stepIndex);
 
-    if (stepIndex + 1 < initialQuiz.questions.length) {
-      setStepIndex(stepIndex + 1);
-    }
+    transitionTimerRef.current = window.setTimeout(() => {
+      const nextAnswers = [...answers];
+      nextAnswers[stepIndex] = optionId;
+      setAnswers(nextAnswers);
+      setPendingOptionId(null);
+
+      if (stepIndex + 1 < initialQuiz.questions.length) {
+        setStepDir(1);
+        setStepIndex(stepIndex + 1);
+      }
+    }, 140);
+  };
+
+  const handlePrevQuestion = () => {
+    if (pendingOptionId || stepIndex <= 0) return;
+    setStepDir(-1);
+    setStepIndex(stepIndex - 1);
   };
 
   const handleRestart = () => {
+    if (transitionTimerRef.current) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
+    setPendingOptionId(null);
     setAnswers([]);
     setStepIndex(0);
+    setStepDir(1);
+    setCoverExiting(false);
     setHasStarted(false);
   };
 
@@ -105,20 +192,36 @@ export default function QuizRunnerClient({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          gap: 10,
         }}
       >
         <Link href="/" style={{ color: "#E2C275", textDecoration: "none", fontSize: 14 }}>
           ← 回到靈魂占卜室
         </Link>
-        {initialQuiz.themeOverride?.enabled && initialQuiz.themeOverride.badgeText && (
-          <span style={{ fontSize: 12, color: "#FFE8A3" }}>
-            ✦ {initialQuiz.themeOverride.badgeText}
-          </span>
-        )}
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {initialQuiz.themeOverride?.enabled && initialQuiz.themeOverride.badgeText && (
+            <span style={{ fontSize: 12, color: "#FFE8A3" }}>
+              ✦ {initialQuiz.themeOverride.badgeText}
+            </span>
+          )}
+          <button
+            type="button"
+            className={`sound-toggle-btn ${soundEnabled ? "" : "is-muted"}`}
+            aria-label={soundEnabled ? "關閉互動微音效" : "開啟互動微音效"}
+            title={soundEnabled ? "微音效已開啟" : "微音效已靜音"}
+            onClick={() => setSoundEnabled((prev) => !prev)}
+          >
+            {soundEnabled ? "♪" : "✕"}
+          </button>
+        </div>
       </div>
 
       {!hasStarted && (
-        <section className="parchment-panel" aria-label="測驗封面導言">
+        <section
+          className={`parchment-panel ${coverExiting ? "cover-exit" : ""}`}
+          aria-label="測驗封面導言"
+        >
           <div
             style={{
               textAlign: "center",
@@ -129,7 +232,8 @@ export default function QuizRunnerClient({
               marginBottom: 10,
             }}
           >
-            ✦ {initialQuiz.category} ・ 預計 {initialQuiz.estimatedMinutes} 分鐘 ・ 共 {initialQuiz.questions.length} 卷 ✦
+            ✦ {initialQuiz.category} ・ 預計 {initialQuiz.estimatedMinutes} 分鐘 ・ 共{" "}
+            {initialQuiz.questions.length} 卷 ✦
           </div>
 
           <h1
@@ -198,65 +302,107 @@ export default function QuizRunnerClient({
       )}
 
       {hasStarted && !isFinished && currentQuestion && (
-        <section className="parchment-panel">
+        <section className="parchment-panel scroll-unfold">
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 13,
-              color: "var(--accent-gold)",
-              fontWeight: 700,
-              marginBottom: 10,
-            }}
+            key={currentQuestion.id}
+            className="parchment-folio-stage"
+            style={{ "--folio-dir": stepDir } as React.CSSProperties}
           >
-            <span>{initialQuiz.title}</span>
-            <span>
-              第 {stepIndex + 1} / {initialQuiz.questions.length} 卷
-            </span>
-          </div>
-
-          <h2 style={{ margin: "0 0 8px", fontSize: "clamp(20px, 3.8vw, 26px)", fontWeight: 900 }}>
-            {currentQuestion.text}
-          </h2>
-          {currentQuestion.hint && (
-            <p style={{ margin: "0 0 20px", fontSize: 13.5, color: "var(--ink-muted)" }}>
-              {currentQuestion.hint}
-            </p>
-          )}
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {currentQuestion.options.map((opt, idx) => (
-              <button
-                key={opt.id}
-                type="button"
-                className="btn-vellum-option"
-                onClick={() => handlePickOption(opt.id)}
-              >
-                <span className="vellum-opt-badge">
-                  {String.fromCharCode(65 + idx)}
-                </span>
-                <span>{opt.label}</span>
-              </button>
-            ))}
-          </div>
-
-          {stepIndex > 0 && (
-            <div style={{ marginTop: 18 }}>
-              <button
-                type="button"
-                className="btn-parchment"
-                style={{ fontSize: 13, padding: "6px 12px" }}
-                onClick={() => setStepIndex(stepIndex - 1)}
-              >
-                ← 上一題
-              </button>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: 13,
+                color: "var(--accent-gold)",
+                fontWeight: 700,
+                marginBottom: 10,
+              }}
+            >
+              <span>{initialQuiz.title}</span>
+              <span>
+                第 {stepIndex + 1} / {initialQuiz.questions.length} 卷
+              </span>
             </div>
-          )}
+
+            <h2
+              style={{
+                margin: "0 0 8px",
+                fontSize: "clamp(20px, 3.8vw, 26px)",
+                fontWeight: 900,
+              }}
+            >
+              {currentQuestion.text}
+            </h2>
+            {currentQuestion.hint && (
+              <p
+                style={{
+                  margin: "0 0 20px",
+                  fontSize: 13.5,
+                  color: "var(--ink-muted)",
+                }}
+              >
+                {currentQuestion.hint}
+              </p>
+            )}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {currentQuestion.options.map((opt, idx) => {
+                const isSelected = pendingOptionId === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`btn-vellum-option ${isSelected ? "is-selected" : ""}`}
+                    onClick={() => handlePickOption(opt.id)}
+                  >
+                    <span className="vellum-opt-badge">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {stepIndex > 0 && (
+              <div style={{ marginTop: 18 }}>
+                <button
+                  type="button"
+                  className="btn-parchment"
+                  style={{ fontSize: 13, padding: "6px 12px" }}
+                  onClick={handlePrevQuestion}
+                >
+                  ← 上一題
+                </button>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
       {isFinished && computedResult && (
-        <section className="parchment-panel">
+        <section className="parchment-panel result-reveal-stage">
+          {showMotes && (
+            <div className="reveal-motes-layer" aria-hidden="true">
+              {REVEAL_MOTES.map((m, idx) => (
+                <span
+                  key={idx}
+                  className="reveal-mote"
+                  style={
+                    {
+                      left: m.left,
+                      top: m.top,
+                      width: m.size,
+                      height: m.size,
+                      "--mote-dx": m.dx,
+                      "--mote-delay": m.delay,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+            </div>
+          )}
+
           <ResultShareCard
             quiz={initialQuiz}
             result={computedResult}
@@ -288,7 +434,14 @@ export default function QuizRunnerClient({
                 rel="noopener noreferrer"
                 className="btn-parchment"
                 style={{ fontSize: 13.5 }}
-                onClick={() => trackMetric("stats.sponsorClicks")}
+                onClick={() => {
+                  trackMetric("stats.sponsorClicks");
+                  quizAnalytics.clickSponsor(
+                    initialQuiz.slug,
+                    computedResult.sponsorCard!.brandName,
+                    computedResult.sponsorCard!.ctaUrl
+                  );
+                }}
               >
                 {computedResult.sponsorCard.ctaText}
               </a>
@@ -300,8 +453,22 @@ export default function QuizRunnerClient({
             result={computedResult}
             resultCanvasRef={resultCanvasRef}
             onTrackShare={(ch) => {
-              if (ch === "native") trackMetric("stats.sharesThreads");
-              if (ch === "copy") trackMetric("stats.sharesDownload");
+              if (ch === "native") {
+                trackMetric("stats.sharesThreads");
+                quizAnalytics.shareResult(
+                  initialQuiz.slug,
+                  computedResult.key,
+                  "web_share"
+                );
+              }
+              if (ch === "copy") {
+                trackMetric("stats.sharesDownload");
+                quizAnalytics.shareResult(
+                  initialQuiz.slug,
+                  computedResult.key,
+                  "download"
+                );
+              }
             }}
           />
 
