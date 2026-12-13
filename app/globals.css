@@ -1,0 +1,619 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg-night: #070b16;
+  --vellum-top: rgba(246, 236, 214, 0.92);
+  --vellum-bot: rgba(235, 220, 189, 0.94);
+  --ink-primary: #2f2216;
+  --ink-muted: #675239;
+  --accent-gold: #9a6d28;
+  --accent-gold-bright: #f0d58e;
+  --wax-red: #8e292c;
+  --gold-line: rgba(176, 132, 58, 0.48);
+  --gold-bright: rgba(226, 182, 96, 0.85);
+  --crimson-glass: rgba(142, 41, 44, 0.72);
+  --crimson-hover: rgba(166, 46, 50, 0.84);
+  --ease-scroll: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-night);
+  color: var(--ink-primary);
+  font-family: var(--font-noto-serif), "Noto Serif TC", serif;
+  overflow-x: hidden;
+}
+
+.font-fell {
+  font-family: var(--font-im-fell), "IM Fell English", serif;
+}
+
+/* 夜空秘境花海與蔓藤星框背景（桌機版） */
+.cloudinary-sanctuary-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(7, 11, 22, 0.14) 0%, rgba(7, 11, 22, 0.56) 100%),
+    url("https://res.cloudinary.com/vzwvoik9/image/upload/v1797050051/image.webp");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* 手機版專屬裁切底圖（螢幕寬度 768px 以下生效） */
+@media (max-width: 768px) {
+  .cloudinary-sanctuary-bg {
+    background-image:
+      linear-gradient(180deg, rgba(7, 11, 22, 0.18) 0%, rgba(7, 11, 22, 0.58) 100%),
+      url("https://res.cloudinary.com/vzwvoik9/image/upload/v1797051153/image_1.webp");
+    background-size: cover;
+    background-position: center top;
+  }
+}
+
+.page-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px clamp(14px, 4vw, 44px) 110px;
+}
+
+/* 羊皮卷軸容器：柔暖古籍羊皮底面＋左右立體捲筒 */
+.scroll-sheet {
+  position: relative;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(96, 65, 24, 0.28) 0%,
+      rgba(255, 250, 238, 0.36) 4%,
+      transparent 11%,
+      transparent 89%,
+      rgba(255, 250, 238, 0.36) 96%,
+      rgba(96, 65, 24, 0.28) 100%
+    ),
+    linear-gradient(180deg, var(--vellum-top), var(--vellum-bot));
+  border-radius: 16px 12px 18px 10px / 6px 8px 5px 8px;
+  border: 1px solid var(--gold-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.8),
+    inset 0 0 28px rgba(166, 124, 55, 0.09),
+    0 18px 38px rgba(0, 0, 0, 0.42);
+}
+
+/* 左右兩側立體羊皮紙捲筒 */
+.scroll-sheet::before,
+.scroll-sheet::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 16px;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 999px;
+  border: 1px solid rgba(138, 98, 36, 0.78);
+  box-shadow:
+    0 8px 18px rgba(3, 6, 15, 0.72),
+    inset 0 0 6px rgba(72, 46, 14, 0.45);
+}
+
+.scroll-sheet::before {
+  left: -8px;
+  background: linear-gradient(
+    90deg,
+    #8c6223 0%,
+    #e5cc94 24%,
+    #fbf4e4 46%,
+    #d4b475 76%,
+    #785018 100%
+  );
+}
+
+.scroll-sheet::after {
+  right: -8px;
+  background: linear-gradient(
+    90deg,
+    #785018 0%,
+    #d4b475 24%,
+    #fbf4e4 54%,
+    #e5cc94 76%,
+    #8c6223 100%
+  );
+}
+
+/* 內頁與後台通用的柔暖古籍羊皮紙面板 */
+.parchment-panel {
+  position: relative;
+  background: linear-gradient(180deg, var(--vellum-top), var(--vellum-bot));
+  color: var(--ink-primary);
+  border-radius: 14px;
+  border: 1px solid var(--gold-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.8),
+    inset 0 0 28px rgba(166, 124, 55, 0.09),
+    0 18px 38px rgba(0, 0, 0, 0.42);
+  padding: 28px 24px;
+}
+
+/* 1. 主按鈕：清透琉璃火漆感（開啟卷軸 / 分享我的測驗結果） */
+.btn-wax {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(247, 214, 140, 0.72);
+  background:
+    linear-gradient(180deg, rgba(255, 245, 220, 0.24) 0%, rgba(255, 245, 220, 0.02) 48%),
+    var(--crimson-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff8e7;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 8px 20px rgba(112, 24, 28, 0.32);
+  transition:
+    transform 260ms var(--ease-scroll),
+    background 240ms ease,
+    box-shadow 260ms ease,
+    border-color 240ms ease;
+}
+
+.btn-wax:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 228, 0.32) 0%, rgba(255, 248, 228, 0.04) 48%),
+    var(--crimson-hover);
+  border-color: var(--gold-bright);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.48),
+    0 12px 24px rgba(112, 24, 28, 0.42);
+}
+
+.btn-wax:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn-wax:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* 2. 次要按鈕：清透雕花微光條（翻開卷軸 → / 下載 / 重新占卜） */
+.btn-parchment {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(166, 124, 55, 0.42);
+  background: rgba(255, 251, 242, 0.24);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #4a351d;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    box-shadow 240ms ease;
+}
+
+.btn-parchment:hover:not(:disabled) {
+  background: rgba(255, 252, 245, 0.62);
+  border-color: var(--gold-bright);
+  color: #7d1d20;
+  box-shadow: 0 4px 14px rgba(166, 124, 55, 0.18);
+}
+
+.btn-parchment .btn-arrow {
+  display: inline-block;
+  transition: transform 240ms var(--ease-scroll);
+}
+
+.btn-parchment:hover .btn-arrow {
+  transform: translateX(4px);
+}
+
+/* 3. 題目選項按鈕：清透羊皮玻璃卡 */
+.btn-vellum-option {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(166, 124, 55, 0.34);
+  background: rgba(255, 251, 242, 0.38);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition:
+    transform 260ms var(--ease-scroll),
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.btn-vellum-option:hover {
+  transform: translateX(5px);
+  background: rgba(255, 252, 245, 0.68);
+  border-color: var(--gold-bright);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 6px 16px rgba(92, 64, 24, 0.12);
+}
+
+.btn-vellum-option:active {
+  background: linear-gradient(90deg, rgba(142, 41, 44, 0.14), rgba(214, 168, 76, 0.2));
+  border-color: rgba(142, 41, 44, 0.65);
+}
+
+.vellum-opt-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7d5418;
+  background: rgba(255, 250, 238, 0.65);
+  border: 1px solid rgba(166, 124, 55, 0.45);
+  flex-shrink: 0;
+  transition:
+    background 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease;
+}
+
+.btn-vellum-option:hover .vellum-opt-badge,
+.btn-vellum-option:active .vellum-opt-badge {
+  color: #fff8e7;
+  background: rgba(142, 41, 44, 0.85);
+  border-color: rgba(247, 214, 140, 0.7);
+}
+
+/* 插畫卡槽 */
+.artwork-slot {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(36, 52, 88, 0.92), rgba(14, 21, 38, 0.98));
+  border: 1.5px solid rgba(182, 137, 60, 0.62);
+  box-shadow: 0 6px 16px rgba(24, 16, 6, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.artwork-slot-img,
+.artwork-slot-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 分類磁吸指示器與畫冊微視差切換 */
+.parchment-tabs {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(246, 235, 210, 0.72);
+  border: 1px solid rgba(182, 137, 60, 0.42);
+  box-shadow: inset 0 1px 3px rgba(58, 36, 12, 0.1);
+}
+
+.parchment-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(166, 124, 55, 0.24), rgba(142, 41, 44, 0.14));
+  border: 1px solid rgba(166, 124, 55, 0.62);
+  box-shadow: 0 3px 10px rgba(58, 36, 12, 0.14);
+  transition:
+    transform 380ms cubic-bezier(0.34, 1.24, 0.64, 1),
+    width 380ms cubic-bezier(0.34, 1.24, 0.64, 1),
+    height 380ms cubic-bezier(0.34, 1.24, 0.64, 1),
+    opacity 200ms ease;
+  will-change: transform, width;
+}
+
+.parchment-tab-btn {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #5b4a36;
+  cursor: pointer;
+  transition:
+    color 220ms ease,
+    transform 240ms var(--ease-scroll);
+}
+
+.parchment-tab-btn[aria-selected="true"] {
+  color: #7d1d20;
+}
+
+.parchment-tab-btn:hover:not([aria-selected="true"]) {
+  color: #3b2c1a;
+}
+
+.parchment-folio-stage {
+  animation: folioSlideIn 340ms var(--ease-scroll) both;
+  will-change: transform, opacity;
+}
+
+@keyframes folioSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--folio-dir, 1) * 18px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parchment-tab-indicator,
+  .parchment-tab-btn,
+  .parchment-folio-stage {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+/* 背景層克制星光呼吸微動態（7s 與 11s 雙週期） */
+.cloudinary-sanctuary-bg::before,
+.cloudinary-sanctuary-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.cloudinary-sanctuary-bg::before {
+  background-image:
+    radial-gradient(2px 2px at 16% 22%, rgba(255, 244, 206, 0.9), transparent 100%),
+    radial-gradient(1.5px 1.5px at 34% 14%, rgba(226, 238, 255, 0.85), transparent 100%),
+    radial-gradient(2px 2px at 68% 19%, rgba(255, 236, 186, 0.88), transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 31%, rgba(222, 236, 255, 0.82), transparent 100%),
+    radial-gradient(1.8px 1.8px at 11% 66%, rgba(255, 240, 198, 0.8), transparent 100%),
+    radial-gradient(1.6px 1.6px at 89% 72%, rgba(230, 240, 255, 0.84), transparent 100%);
+  animation: starBreathSlow 7s ease-in-out infinite alternate;
+}
+
+.cloudinary-sanctuary-bg::after {
+  background-image:
+    radial-gradient(1.6px 1.6px at 24% 36%, rgba(232, 242, 255, 0.82), transparent 100%),
+    radial-gradient(2.2px 2.2px at 52% 11%, rgba(255, 242, 200, 0.9), transparent 100%),
+    radial-gradient(1.5px 1.5px at 77% 44%, rgba(255, 234, 184, 0.8), transparent 100%),
+    radial-gradient(1.8px 1.8px at 9% 46%, rgba(226, 238, 255, 0.78), transparent 100%),
+    radial-gradient(1.6px 1.6px at 92% 52%, rgba(255, 240, 196, 0.82), transparent 100%);
+  animation: starBreathSlow 11s ease-in-out -3.5s infinite alternate;
+}
+
+@keyframes starBreathSlow {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* 右上角清透圓形音符開關 */
+.sound-toggle-btn {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 202, 134, 0.55);
+  background: rgba(14, 22, 42, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #f3dfb0;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    transform 220ms var(--ease-scroll);
+}
+
+.sound-toggle-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(246, 222, 162, 0.88);
+  background: rgba(26, 38, 68, 0.68);
+}
+
+.sound-toggle-btn.is-muted {
+  color: rgba(235, 224, 198, 0.45);
+  border-color: rgba(232, 202, 134, 0.25);
+}
+
+/* 選項點選停頓 140ms 時的酒紅金珀確認光澤 */
+.btn-vellum-option.is-selected {
+  transform: translateX(5px);
+  background: linear-gradient(90deg, rgba(142, 41, 44, 0.15), rgba(214, 168, 76, 0.22));
+  border-color: rgba(142, 41, 44, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 6px 16px rgba(142, 41, 44, 0.14);
+}
+
+.btn-vellum-option.is-selected .vellum-opt-badge {
+  color: #fff8e7;
+  background: rgba(142, 41, 44, 0.88);
+  border-color: rgba(247, 214, 140, 0.78);
+}
+
+/* 轉場 1：封面退場與第 1 題羊皮卷軸微展開 */
+.cover-exit {
+  animation: coverFadeOut 180ms var(--ease-scroll) forwards;
+  pointer-events: none;
+}
+
+@keyframes coverFadeOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+.scroll-unfold {
+  animation: scrollUnfoldIn 360ms var(--ease-scroll) both;
+  will-change: transform, opacity;
+}
+
+@keyframes scrollUnfoldIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translate3d(0, 10px, 0);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 244, 0.9),
+      inset 0 0 34px rgba(226, 182, 96, 0.28),
+      0 18px 38px rgba(0, 0, 0, 0.42);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 244, 0.8),
+      inset 0 0 28px rgba(166, 124, 55, 0.09),
+      0 18px 38px rgba(0, 0, 0, 0.42);
+  }
+}
+
+/* 轉場 3：結果書卷卡由上而下柔和顯影 + 一次性金色微塵 */
+.result-reveal-stage {
+  position: relative;
+  overflow: hidden;
+  animation: resultUnveil 520ms var(--ease-scroll) both;
+  will-change: clip-path, opacity, filter;
+}
+
+@keyframes resultUnveil {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 18% 0 round 14px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0% 0 round 14px);
+    filter: blur(0);
+  }
+}
+
+.reveal-motes-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+}
+
+.reveal-mote {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, #fff8de 0%, rgba(232, 186, 92, 0.85) 55%, transparent 100%);
+  opacity: 0;
+  animation: moteFloatOnce 1.35s var(--ease-scroll) var(--mote-delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes moteFloatOnce {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.5);
+  }
+  28% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--mote-dx, 10px), -34px, 0) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloudinary-sanctuary-bg::before,
+  .cloudinary-sanctuary-bg::after,
+  .cover-exit,
+  .scroll-unfold,
+  .result-reveal-stage,
+  .reveal-mote {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* 跨路由跳轉進場（首頁 ⇄ 測驗頁） */
+.route-veil-enter {
+  animation: routeVeilIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes routeVeilIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
