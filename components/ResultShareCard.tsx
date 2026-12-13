@@ -129,12 +129,12 @@ export async function renderResultCardToCanvas(
   ctx.fillText("✦  你的命定占卜結果  ✦", centerX, 345);
 
   ctx.fillStyle = "#7d1d20";
-  ctx.font = "900 48px 'Noto Serif TC', serif";
+  ctx.font = "900 42px 'Noto Serif TC', serif";
   const titleLines = wrapLines(ctx, result.title, innerWidth - 16);
-  let cursorY = 406;
+  let cursorY = 404;
   for (const line of titleLines.slice(0, 2)) {
     ctx.fillText(line, centerX, cursorY);
-    cursorY += 58;
+    cursorY += 54;
   }
 
   if (result.subtitle) {
@@ -287,184 +287,264 @@ export default function ResultShareCard({
 
   return (
     <div style={{ marginBottom: 22 }}>
-      {/* 星夜秘境羊皮書卷結果卡（網頁呈現版） */}
+      {/* 星夜秘境羊皮書卷結果卡（三段式裁切：頂部星夜拱門與底部卷軸永不縱向拉長變形） */}
       <div
         style={{
           position: "relative",
+          maxWidth: 560,
+          margin: "0 auto",
           borderRadius: 16,
           overflow: "hidden",
           border: "1.5px solid rgba(182, 137, 60, 0.72)",
           boxShadow: "0 18px 40px rgba(7, 11, 22, 0.45)",
-          backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
-          backgroundSize: "100% 100%",
-          backgroundPosition: "center",
-          padding:
-            "clamp(132px, 27vw, 188px) clamp(48px, 13vw, 124px) clamp(114px, 23vw, 162px)",
+          background:
+            "linear-gradient(180deg, #f3e6cb 0%, #f6ecd7 50%, #efe0c1 100%)",
         }}
       >
-        <div style={{ textAlign: "center" }}>
-          <div
-            style={{
-              fontSize: 12.5,
-              fontWeight: 800,
-              color: "#8c6223",
-              letterSpacing: "0.16em",
-              marginBottom: 8,
-            }}
-          >
-            ✦ 你的命定占卜結果 ✦
-          </div>
+        {/* 1. 頂部星夜拱門（鎖定原圖 y: 0..312 的自然比例 1080:312，完全不疊字、不變形） */}
+        <div
+          aria-hidden="true"
+          style={{
+            width: "100%",
+            aspectRatio: "1080 / 312",
+            backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
+            backgroundSize: "100% auto",
+            backgroundPosition: "top center",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
 
-          <h2
-            style={{
-              margin: "0 0 8px",
-              fontSize: "clamp(22px, 4vw, 31px)",
-              fontWeight: 900,
-              lineHeight: 1.28,
-              color: "#7d1d20",
-            }}
-          >
-            {result.title}
-          </h2>
-
-          {result.subtitle && (
-            <p
-              style={{
-                margin: "0 auto 14px",
-                maxWidth: 420,
-                fontSize: 13.5,
-                fontWeight: 600,
-                color: "#5b4a36",
-                lineHeight: 1.5,
-              }}
-            >
-              {result.subtitle}
-            </p>
-          )}
-
-          {/* 浮貼於羊皮紙上的禮物插畫（無深色底框與硬邊框） */}
-          {result.resultImage && (
+        {/* 2. 中段羊皮紙內容區（一般文件流，手機與桌機都有穩定內距） */}
+        <div
+          style={{
+            padding: "14px clamp(18px, 5vw, 38px) 16px",
+            borderLeft: "10px solid rgba(25, 38, 69, 0.9)",
+            borderRight: "10px solid rgba(25, 38, 69, 0.9)",
+            boxShadow:
+              "inset 2px 0 0 rgba(182, 137, 60, 0.68), inset -2px 0 0 rgba(182, 137, 60, 0.68)",
+          }}
+        >
+          <div style={{ textAlign: "center" }}>
             <div
               style={{
-                maxWidth: 230,
-                margin: "10px auto 16px",
-                display: "flex",
-                justifyContent: "center",
+                fontSize: 12,
+                fontWeight: 800,
+                color: "#8c6223",
+                letterSpacing: "0.14em",
+                marginBottom: 8,
               }}
             >
-              <img
-                src={result.resultImage}
-                alt={result.title}
+              ✦ 你的命定占卜結果 ✦
+            </div>
+
+            <h2
+              style={{
+                margin: "0 0 8px",
+                fontSize: "clamp(19px, 5vw, 27px)",
+                fontWeight: 900,
+                lineHeight: 1.32,
+                color: "#7d1d20",
+                textWrap: "balance",
+              }}
+            >
+              {result.title}
+            </h2>
+
+            {result.subtitle && (
+              <p
                 style={{
-                  maxWidth: "100%",
-                  maxHeight: 156,
-                  width: "auto",
-                  height: "auto",
-                  objectFit: "contain",
-                  display: "block",
-                  borderRadius: 10,
-                  filter: "drop-shadow(0 8px 14px rgba(58, 36, 12, 0.26))",
+                  margin: "0 auto 14px",
+                  maxWidth: 420,
+                  fontSize: "clamp(12.5px, 3.3vw, 13.5px)",
+                  fontWeight: 600,
+                  color: "#5b4a36",
+                  lineHeight: 1.55,
+                  textWrap: "balance",
                 }}
-              />
-            </div>
-          )}
+              >
+                {result.subtitle}
+              </p>
+            )}
 
-          {result.keywords?.length > 0 && (
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "center",
-                gap: 5,
-                marginBottom: 16,
-              }}
-            >
-              {result.keywords.map((kw) => (
-                <span
-                  key={kw}
+            {/* 浮貼於羊皮紙上的禮物插畫（無深色底框與硬邊框） */}
+            {result.resultImage && (
+              <div
+                style={{
+                  maxWidth: 230,
+                  margin: "10px auto 16px",
+                  display: "flex",
+                  justifyContent: "center",
+                }}
+              >
+                <img
+                  src={result.resultImage}
+                  alt={result.title}
                   style={{
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    color: "#5d431d",
-                    padding: "2px 9px",
-                    borderRadius: 999,
-                    background: "rgba(255, 250, 238, 0.72)",
-                    border: "1px solid rgba(182, 137, 60, 0.45)",
+                    maxWidth: "100%",
+                    maxHeight: 156,
+                    width: "auto",
+                    height: "auto",
+                    objectFit: "contain",
+                    display: "block",
+                    borderRadius: 10,
+                    filter: "drop-shadow(0 8px 14px rgba(58, 36, 12, 0.26))",
                   }}
-                >
-                  #{kw}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
+                />
+              </div>
+            )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-          <div
-            style={{
-              padding: "12px 14px",
-              borderRadius: 12,
-              background: "rgba(255, 250, 238, 0.74)",
-              border: "1px solid rgba(182, 137, 60, 0.38)",
-            }}
-          >
-            <div style={{ fontSize: 14, fontWeight: 900, color: "#4b3822", marginBottom: 4 }}>
-              ✦ 靈魂內在特質
-            </div>
-            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "#2b2015" }}>
-              {result.innerEssence}
-            </p>
+            {result.keywords?.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: 6,
+                  marginBottom: 16,
+                }}
+              >
+                {result.keywords.map((kw) => (
+                  <span
+                    key={kw}
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      color: "#5d431d",
+                      padding: "2px 9px",
+                      borderRadius: 999,
+                      background: "rgba(255, 250, 238, 0.78)",
+                      border: "1px solid rgba(182, 137, 60, 0.45)",
+                    }}
+                  >
+                    #{kw}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div
-            style={{
-              padding: "12px 14px",
-              borderRadius: 12,
-              background: "rgba(255, 250, 238, 0.74)",
-              border: "1px solid rgba(182, 137, 60, 0.38)",
-            }}
-          >
-            <div style={{ fontSize: 14, fontWeight: 900, color: "#4b3822", marginBottom: 4 }}>
-              ✦ 朋友眼中的你
-            </div>
-            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "#2b2015" }}>
-              {result.throughOthersEyes}
-            </p>
-          </div>
-
-          <div
-            style={{
-              padding: "12px 14px",
-              borderRadius: 12,
-              background: "rgba(255, 250, 238, 0.74)",
-              border: "1px solid rgba(182, 137, 60, 0.38)",
-            }}
-          >
-            <div style={{ fontSize: 14, fontWeight: 900, color: "#4b3822", marginBottom: 4 }}>
-              ✦ 魔法處方箋
-            </div>
-            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "#2b2015" }}>
-              {result.prescription}
-            </p>
-          </div>
-
-          {/* 卷軸底部偏中間的詩意一句話註解（無外框、整組置中但兩行起頭對齊） */}
-          <div style={{ marginTop: 14, textAlign: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
             <div
               style={{
-                display: "inline-block",
-                textAlign: "left",
-                fontSize: 12.5,
-                fontWeight: 600,
-                lineHeight: 1.75,
-                color: "#4a361f",
+                padding: "12px 14px",
+                borderRadius: 12,
+                background: "rgba(255, 250, 238, 0.78)",
+                border: "1px solid rgba(182, 137, 60, 0.38)",
               }}
             >
-              <div>{soulmateLine}</div>
-              <div>{clashLine}</div>
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 900,
+                  color: "#4b3822",
+                  marginBottom: 4,
+                }}
+              >
+                ✦ 靈魂內在特質
+              </div>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 13.5,
+                  lineHeight: 1.65,
+                  color: "#2b2015",
+                }}
+              >
+                {result.innerEssence}
+              </p>
+            </div>
+
+            <div
+              style={{
+                padding: "12px 14px",
+                borderRadius: 12,
+                background: "rgba(255, 250, 238, 0.78)",
+                border: "1px solid rgba(182, 137, 60, 0.38)",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 900,
+                  color: "#4b3822",
+                  marginBottom: 4,
+                }}
+              >
+                ✦ 朋友眼中的你
+              </div>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 13.5,
+                  lineHeight: 1.65,
+                  color: "#2b2015",
+                }}
+              >
+                {result.throughOthersEyes}
+              </p>
+            </div>
+
+            <div
+              style={{
+                padding: "12px 14px",
+                borderRadius: 12,
+                background: "rgba(255, 250, 238, 0.78)",
+                border: "1px solid rgba(182, 137, 60, 0.38)",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 900,
+                  color: "#4b3822",
+                  marginBottom: 4,
+                }}
+              >
+                ✦ 魔法處方箋
+              </div>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 13.5,
+                  lineHeight: 1.65,
+                  color: "#2b2015",
+                }}
+              >
+                {result.prescription}
+              </p>
+            </div>
+
+            {/* 卷軸底部偏中間的詩意一句話註解（無外框、整組置中但兩行起頭對齊） */}
+            <div style={{ marginTop: 12, textAlign: "center" }}>
+              <div
+                style={{
+                  display: "inline-block",
+                  textAlign: "left",
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  lineHeight: 1.75,
+                  color: "#4a361f",
+                }}
+              >
+                <div>{soulmateLine}</div>
+                <div>{clashLine}</div>
+              </div>
             </div>
           </div>
         </div>
+
+        {/* 3. 底部卷軸收尾（鎖定原圖底部自然比例，完全不變形） */}
+        <div
+          aria-hidden="true"
+          style={{
+            width: "100%",
+            aspectRatio: "1080 / 168",
+            backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
+            backgroundSize: "100% auto",
+            backgroundPosition: "bottom center",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
       </div>
 
       {/* 供匯出下載與原生分享帶圖檔使用的隱藏高畫質 Canvas */}
