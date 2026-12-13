@@ -110,7 +110,7 @@ export async function renderResultCardToCanvas(
   canvas.width = CARD_W;
   canvas.height = CARD_H;
 
-  // 1. 底圖（星夜秘境書卷，完整等比鋪滿 1080x1440）
+  // 1. 底圖
   const bgImg = await loadCorsImage(STARRY_RESULT_BG_URL);
   if (bgImg) {
     ctx.drawImage(bgImg, 0, 0, CARD_W, CARD_H);
@@ -126,7 +126,7 @@ export async function renderResultCardToCanvas(
   const innerWidth = CARD_W - innerLeft * 2;
   const centerX = CARD_W / 2;
 
-  // 2. 頂部標示與結果主標題（落在羊皮紙頂端拱形區內）
+  // 2. 頂部標題
   ctx.textAlign = "center";
   ctx.fillStyle = "#8c6223";
   ctx.font = "700 24px 'Noto Serif TC', serif";
@@ -152,7 +152,7 @@ export async function renderResultCardToCanvas(
     cursorY += 8;
   }
 
-  // 3. 浮貼於羊皮紙上的禮物插畫
+  // 3. 插畫
   if (result.resultImage) {
     const giftImg = await loadCorsImage(result.resultImage);
     if (giftImg) {
@@ -178,7 +178,7 @@ export async function renderResultCardToCanvas(
     cursorY += 8;
   }
 
-  // 3.5 關鍵字膠囊標籤
+  // 標籤
   if (result.keywords?.length) {
     ctx.font = "700 18.5px 'Noto Serif TC', serif";
     const padX = 14;
@@ -211,7 +211,7 @@ export async function renderResultCardToCanvas(
     cursorY += pillH + 16;
   }
 
-  // 4. 三段解析圓角卡片
+  // 4. 三段解析
   const sections = [
     { label: "✦ 靈魂內在特質", body: result.innerEssence },
     { label: "✦ 朋友眼中的你", body: result.throughOthersEyes },
@@ -254,7 +254,7 @@ export async function renderResultCardToCanvas(
     cursorY += boxH + 11;
   }
 
-  // 5. 底部偏中間的詩意一句話註解（無外框、整組置中但兩行起頭對齊）
+  // 5. 底部共鳴夥伴
   const line1 = getSoulmateLine(result);
   const line2 = getClashLine(result);
   ctx.font = "600 18.5px 'Noto Serif TC', serif";
@@ -269,7 +269,7 @@ export async function renderResultCardToCanvas(
   ctx.fillText(line1, pairStartX, 1172, maxPairW);
   ctx.fillText(line2, pairStartX, 1204, maxPairW);
 
-  // 6. 卷軸底部小字題名
+  // 6. 底部題名
   ctx.textAlign = "center";
   ctx.fillStyle = "#6d583c";
   ctx.font = "600 18px 'Noto Serif TC', serif";
@@ -319,32 +319,223 @@ export default function ResultShareCard({
     }, "image/png");
   };
 
+  const soulmateLine = getSoulmateLine(result);
+  const clashLine = getClashLine(result);
+
   return (
     <div style={{ marginBottom: 22 }}>
-      {/* 直接等比呈現 1080x1440 星夜秘境底圖畫布，手機與桌機完全一致且零接縫 */}
+      {/* 網頁原生渲染結果卡：等比、滿版、完全落在星夜底圖上 */}
       <div
         style={{
-          maxWidth: 540,
+          position: "relative",
+          maxWidth: 480,
           margin: "0 auto",
           borderRadius: 16,
           overflow: "hidden",
           border: "1.5px solid rgba(182, 137, 60, 0.72)",
           boxShadow: "0 18px 40px rgba(7, 11, 22, 0.45)",
-          background: "#0b132b",
+          backgroundImage: `url("${STARRY_RESULT_BG_URL}")`,
+          backgroundSize: "100% 100%",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+          // 設定與底圖 1080:1440 相同的黃金比例 (3:4)，絕不縱向拉伸變形
+          aspectRatio: "1080 / 1440",
+          boxSizing: "border-box",
+          display: "flex",
+          flexDirection: "column",
+          // 頂部與底部精準避開星空拱門與卷軸軸心，內容集中在羊皮紙中央
+          padding: "24.5% 15% 13.5%",
         }}
       >
-        <canvas
-          ref={canvasRef}
-          aria-label={`${quiz.title}占卜結果：${result.title}`}
+        <div
           style={{
-            width: "100%",
-            height: "auto",
-            display: "block",
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            height: "100%",
           }}
-        />
+        >
+          {/* 頂部標題區 */}
+          <div style={{ textAlign: "center" }}>
+            <div
+              style={{
+                fontSize: "clamp(10.5px, 2.8vw, 12.5px)",
+                fontWeight: 800,
+                color: "#8c6223",
+                letterSpacing: "0.14em",
+                marginBottom: "1%",
+              }}
+            >
+              ✦ 你的命定占卜結果 ✦
+            </div>
+
+            <h2
+              style={{
+                margin: "0 0 1%",
+                fontSize: "clamp(17px, 4.8vw, 25px)",
+                fontWeight: 900,
+                lineHeight: 1.25,
+                color: "#7d1d20",
+                textWrap: "balance",
+              }}
+            >
+              {result.title}
+            </h2>
+
+            {result.subtitle && (
+              <p
+                style={{
+                  margin: "0 auto 2%",
+                  maxWidth: 320,
+                  fontSize: "clamp(10.5px, 2.7vw, 13px)",
+                  fontWeight: 600,
+                  color: "#5b4a36",
+                  lineHeight: 1.4,
+                  textWrap: "balance",
+                }}
+              >
+                {result.subtitle}
+              </p>
+            )}
+
+            {/* 插畫 */}
+            {result.resultImage && (
+              <div
+                style={{
+                  maxHeight: "clamp(90px, 17vh, 124px)",
+                  margin: "1% auto 2%",
+                  display: "flex",
+                  justifyContent: "center",
+                }}
+              >
+                <img
+                  src={result.resultImage}
+                  alt={result.title}
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: "100%",
+                    objectFit: "contain",
+                    display: "block",
+                    borderRadius: 8,
+                    filter: "drop-shadow(0 6px 12px rgba(58, 36, 12, 0.22))",
+                  }}
+                />
+              </div>
+            )}
+
+            {/* 標籤 */}
+            {result.keywords?.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: "4px",
+                  marginBottom: "2%",
+                }}
+              >
+                {result.keywords.slice(0, 4).map((kw) => (
+                  <span
+                    key={kw}
+                    style={{
+                      fontSize: "clamp(9.5px, 2.5vw, 11px)",
+                      fontWeight: 700,
+                      color: "#5d431d",
+                      padding: "1px 7px",
+                      borderRadius: 999,
+                      background: "rgba(255, 250, 238, 0.74)",
+                      border: "1px solid rgba(182, 137, 60, 0.4)",
+                    }}
+                  >
+                    #{kw}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 三段解析區 */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "2.5%" }}>
+            {[
+              { title: "✦ 靈魂內在特質", content: result.innerEssence },
+              { title: "✦ 朋友眼中的你", content: result.throughOthersEyes },
+              { title: "✦ 魔法處方箋", content: result.prescription },
+            ].map((sec, idx) => (
+              <div
+                key={idx}
+                style={{
+                  padding: "2% 3%",
+                  borderRadius: 10,
+                  background: "rgba(255, 250, 238, 0.74)",
+                  border: "1px solid rgba(182, 137, 60, 0.36)",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "clamp(11px, 2.8vw, 13.5px)",
+                    fontWeight: 900,
+                    color: "#4b3822",
+                    marginBottom: "1px",
+                  }}
+                >
+                  {sec.title}
+                </div>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "clamp(10px, 2.6vw, 12.5px)",
+                    lineHeight: 1.5,
+                    color: "#2b2015",
+                    display: "-webkit-box",
+                    WebkitLineClamp: 3,
+                    WebkitBoxOrient: "vertical",
+                    overflow: "hidden",
+                  }}
+                >
+                  {sec.content}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* 底部共鳴與題名 */}
+          <div style={{ marginTop: "2%", textAlign: "center" }}>
+            <div
+              style={{
+                display: "inline-block",
+                textAlign: "left",
+                fontSize: "clamp(9.5px, 2.5vw, 12px)",
+                fontWeight: 600,
+                lineHeight: 1.55,
+                color: "#4a361f",
+              }}
+            >
+              <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {soulmateLine}
+              </div>
+              <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {clashLine}
+              </div>
+            </div>
+            <div
+              style={{
+                marginTop: "1.5%",
+                fontSize: "clamp(9.5px, 2.5vw, 11px)",
+                fontWeight: 600,
+                color: "#6d583c",
+              }}
+            >
+              《{quiz.title}》
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div style={{ marginTop: 12, textAlign: "center" }}>
+      {/* Canvas 僅在背景作高畫質 PNG 繪製下載，網頁前端不顯示，避免 Safari 破圖 */}
+      <canvas ref={canvasRef} style={{ display: "none" }} aria-hidden="true" />
+
+      <div style={{ marginTop: 14, textAlign: "center" }}>
         <button
           type="button"
           className="btn-parchment"
