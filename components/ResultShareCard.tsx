@@ -281,6 +281,7 @@ export default function ResultShareCard({
   canvasRef,
 }: ResultShareCardProps) {
   const [rendering, setRendering] = useState(false);
+  const [imageSrc, setImageSrc] = useState<string>(result.resultImage || "");
 
   const rebuildCanvas = useCallback(async () => {
     const canvas = canvasRef.current;
@@ -295,7 +296,8 @@ export default function ResultShareCard({
 
   useEffect(() => {
     rebuildCanvas();
-  }, [rebuildCanvas]);
+    setImageSrc(result.resultImage || "");
+  }, [rebuildCanvas, result.resultImage]);
 
   const handleDownloadPng = async () => {
     const canvas = canvasRef.current;
@@ -316,69 +318,147 @@ export default function ResultShareCard({
   const clashLine = getClashLine(result);
 
   return (
-    <div className="divination-result-showcase">
+    <div className="divination-showcase-container">
       <style dangerouslySetInnerHTML={{ __html: `
-        .divination-result-showcase {
+        .divination-showcase-container {
           width: 100%;
-          max-width: 1120px;
+          max-width: 1160px;
           margin: 0 auto;
           font-family: 'Noto Serif TC', serif;
           color: #2b2015;
           box-sizing: border-box;
+          padding: 12px;
         }
 
-        .showcase-grid {
+        /* 雙欄 Responsive Grid */
+        .showcase-wrapper {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 28px;
+          gap: 24px;
           align-items: flex-start;
           width: 100%;
         }
 
-        /* 桌面端雙欄排版 */
         @media (min-width: 860px) {
-          .showcase-grid {
-            grid-template-columns: 440px 1fr;
+          .showcase-wrapper {
+            grid-template-columns: 460px 1fr;
             gap: 32px;
           }
         }
 
-        /* 命定卡片裝飾捲軸 */
-        .card-scroll-frame {
-          position: relative;
+        /* 命定卷軸本體 */
+        .scroll-card-frame {
           background: #0b132b;
           border-radius: 20px;
           overflow: hidden;
-          box-shadow: 0 20px 45px rgba(5, 9, 21, 0.48);
+          box-shadow: 0 24px 55px rgba(4, 8, 20, 0.52);
           border: 1.5px solid rgba(182, 137, 60, 0.65);
           display: flex;
           flex-direction: column;
+          width: 100%;
         }
 
-        .scroll-top-arch {
-          aspect-ratio: 1080 / 280;
+        /* 頂部星夜拱門：僅佔用上方 24% 自然比例，無重複疊字 */
+        .scroll-arch-header {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 1080 / 285;
           background-image: url("${STARRY_RESULT_BG_URL}");
           background-size: 100% auto;
           background-position: top center;
           background-repeat: no-repeat;
           display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
+          align-items: flex-end;
+          justify-content: center;
           padding-bottom: 12px;
-          text-align: center;
+          box-sizing: border-box;
         }
 
-        .scroll-middle-body {
-          background-image: url("${STARRY_RESULT_BG_URL}");
-          background-size: 100% auto;
-          background-position: center 24%;
-          padding: 0 32px 16px;
+        .gold-badge {
+          font-size: clamp(11.5px, 2.5vw, 13px);
+          font-weight: 800;
+          color: #e2c275;
+          letter-spacing: 0.16em;
+          text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+        }
+
+        /* 羊皮紙核心內容區：高度流式 auto，底圖不重複「靈魂占卜室」 */
+        .scroll-parchment-content {
+          background: #fdf6e6;
+          background-image: linear-gradient(180deg, rgba(255, 252, 244, 0.8) 0%, rgba(246, 236, 213, 0.95) 100%);
+          padding: 16px 28px 24px;
           box-sizing: border-box;
           text-align: center;
+          border-left: 10px solid #141f3d;
+          border-right: 10px solid #141f3d;
+          box-shadow: inset 1px 0 0 rgba(182, 137, 60, 0.5), inset -1px 0 0 rgba(182, 137, 60, 0.5);
         }
 
-        .scroll-bottom-roll {
-          aspect-ratio: 1080 / 140;
+        .scroll-main-title {
+          margin: 0 0 10px;
+          font-size: clamp(21px, 4.8vw, 27px);
+          font-weight: 900;
+          lineHeight: 1.35;
+          color: #7d1d20;
+          letter-spacing: 0.02em;
+          text-wrap: balance;
+        }
+
+        .scroll-subtitle {
+          margin: 0 auto 18px;
+          max-width: 360px;
+          font-size: clamp(12px, 2.7vw, 13.5px);
+          font-weight: 600;
+          color: #5b4a36;
+          line-height: 1.5;
+          text-wrap: balance;
+        }
+
+        /* 插畫裝飾外圈 */
+        .illustration-vignette {
+          max-width: 250px;
+          margin: 0 auto 16px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          position: relative;
+        }
+
+        .vignette-img {
+          max-width: 100%;
+          max-height: 146px;
+          width: auto;
+          height: auto;
+          object-fit: contain;
+          display: block;
+          border-radius: 12px;
+          filter: drop-shadow(0 8px 18px rgba(58, 36, 12, 0.25));
+        }
+
+        /* 標籤群 */
+        .tag-cloud {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 6px;
+          margin: 12px 0 4px;
+        }
+
+        .tag-capsule {
+          font-size: 11.5px;
+          font-weight: 700;
+          color: #5d431d;
+          padding: 2.5px 11px;
+          border-radius: 999px;
+          background: rgba(255, 250, 238, 0.9);
+          border: 1px solid rgba(182, 137, 60, 0.45);
+          white-space: nowrap;
+        }
+
+        /* 底部卷軸收尾 */
+        .scroll-roll-bottom {
+          width: 100%;
+          aspect-ratio: 1080 / 144;
           background-image: url("${STARRY_RESULT_BG_URL}");
           background-size: 100% auto;
           background-position: bottom center;
@@ -387,43 +467,42 @@ export default function ResultShareCard({
           align-items: center;
           justify-content: center;
           padding-bottom: 12px;
+          box-sizing: border-box;
         }
 
-        /* 特質解析卡片樣式 */
-        .insight-card-stack {
+        .book-title-tag {
+          font-size: 12px;
+          color: #6d583c;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+        }
+
+        /* 右欄解析卡片堆疊 */
+        .insight-cards-wrapper {
           display: flex;
           flex-direction: column;
           gap: 16px;
           width: 100%;
         }
 
-        .insight-box {
-          background: rgba(255, 250, 238, 0.78);
-          border: 1px solid rgba(182, 137, 60, 0.4);
+        .card-block {
+          background: rgba(255, 250, 238, 0.85);
+          border: 1px solid rgba(182, 137, 60, 0.38);
           border-radius: 14px;
           padding: 16px 20px;
-          box-shadow: 0 4px 14px rgba(58, 36, 12, 0.05);
+          box-shadow: 0 5px 16px rgba(58, 36, 12, 0.04);
           backdrop-filter: blur(4px);
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        .insight-box:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 6px 18px rgba(58, 36, 12, 0.08);
-        }
-
-        .insight-box-title {
-          font-size: 15.5px;
+        .card-block-header {
+          font-size: 15px;
           font-weight: 900;
           color: #4b3822;
           margin-bottom: 6px;
-          display: flex;
-          align-items: center;
-          gap: 6px;
           letter-spacing: 0.04em;
         }
 
-        .insight-box-text {
+        .card-block-body {
           font-size: 14px;
           line-height: 1.65;
           color: #2b2015;
@@ -431,28 +510,33 @@ export default function ResultShareCard({
           text-align: justify;
         }
 
-        /* 最佳夥伴與火花區塊 */
-        .affinity-panel {
-          background: rgba(255, 250, 238, 0.85);
-          border: 1.2px solid rgba(182, 137, 60, 0.35);
+        /* 共鳴夥伴區 */
+        .connection-box {
+          background: rgba(255, 250, 238, 0.9);
+          border: 1px solid rgba(182, 137, 60, 0.35);
           border-radius: 14px;
           padding: 14px 18px;
           box-sizing: border-box;
           font-size: 13.5px;
-          line-height: 1.7;
+          line-height: 1.68;
           color: #4a361f;
         }
 
-        /* 控制按鈕組 */
-        .actions-panel {
+        .connection-item {
+          font-weight: 700;
+          color: #3a2815;
+        }
+
+        /* 按鈕群 */
+        .action-button-group {
           display: flex;
           flex-direction: column;
           gap: 12px;
-          margin-top: 10px;
+          margin-top: 8px;
           width: 100%;
         }
 
-        .btn-action-main {
+        .btn-universal {
           display: flex;
           align-items: center;
           justify-content: center;
@@ -461,142 +545,71 @@ export default function ResultShareCard({
           padding: 14px 24px;
           font-size: 15px;
           font-weight: 800;
-          letter-spacing: 0.08em;
+          letter-spacing: 0.06em;
           border-radius: 12px;
           cursor: pointer;
           transition: all 0.2s ease;
           border: none;
-          box-shadow: 0 4px 12px rgba(125, 29, 32, 0.15);
         }
 
-        .btn-action-gold {
+        .btn-universal-gold {
           background: linear-gradient(180deg, #fffcf5 0%, #f6ecd5 100%);
           border: 1.5px solid #b6893c;
           color: #4b3822;
           box-shadow: 0 4px 12px rgba(182, 137, 60, 0.12);
         }
 
-        .btn-action-gold:hover {
+        .btn-universal-gold:hover {
           background: linear-gradient(180deg, #fffbf2 0%, #ecdcb4 100%);
           transform: translateY(-1px);
+          box-shadow: 0 6px 16px rgba(182, 137, 60, 0.2);
         }
 
-        .btn-action-wax {
+        .btn-universal-wax {
           background: linear-gradient(135deg, #9e2a2b 0%, #7d1d20 100%);
           color: #fff8eb;
           border: 1px solid rgba(125, 29, 32, 0.4);
+          box-shadow: 0 4px 12px rgba(125, 29, 32, 0.15);
         }
 
-        .btn-action-wax:hover {
+        .btn-universal-wax:hover {
           background: linear-gradient(135deg, #b03637 0%, #8c2124 100%);
           transform: translateY(-1px);
-          box-shadow: 0 6px 16px rgba(125, 29, 32, 0.25);
-        }
-
-        .btn-action-link {
-          background: transparent;
-          border: none;
-          color: #8c6223;
-          font-size: 13.5px;
-          font-weight: 600;
-          cursor: pointer;
-          padding: 8px;
-          transition: color 0.2s;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 4px;
-        }
-
-        .btn-action-link:hover {
-          color: #b6893c;
-          text-decoration: underline;
-        }
-
-        .tag-pill {
-          font-size: 11.5px;
-          font-weight: 700;
-          color: #5d431d;
-          padding: 2px 10px;
-          border-radius: 999px;
-          background: rgba(255, 250, 238, 0.85);
-          border: 1px solid rgba(182, 137, 60, 0.45);
-          white-space: nowrap;
+          box-shadow: 0 6px 18px rgba(125, 29, 32, 0.25);
         }
       `}} />
 
-      <div className="showcase-grid">
-        {/* 左欄：命定卡片與鑰匙插畫 (卷軸外觀，手機與電腦不截斷) */}
-        <div className="card-scroll-frame">
-          <div className="scroll-top-arch">
-            <span style={{ fontSize: "12px", fontWeight: 800, color: "#e2c275", letterSpacing: "0.15em" }}>
-              ✦ 你的命定占卜結果 ✦
-            </span>
+      <div className="showcase-wrapper">
+        {/* 左欄：卡片卷軸（永不重複疊字、高度流式 auto） */}
+        <div className="scroll-card-frame">
+          <div className="scroll-arch-header">
+            <span className="gold-badge">✦ 你的命定占卜結果 ✦</span>
           </div>
 
-          <div className="scroll-middle-body">
-            <h2 style={{
-              margin: "6px 0 10px",
-              fontSize: "clamp(20px, 5vw, 26px)",
-              fontWeight: 900,
-              lineHeight: 1.35,
-              color: "#7d1d20",
-              letterSpacing: "0.02em",
-              textWrap: "balance"
-            }}>
-              {result.title}
-            </h2>
+          <div className="scroll-parchment-content">
+            <h2 className="scroll-main-title">{result.title}</h2>
+            {result.subtitle && <p className="scroll-subtitle">{result.subtitle}</p>}
 
-            {result.subtitle && (
-              <p style={{
-                margin: "0 auto 16px",
-                maxWidth: 360,
-                fontSize: "13px",
-                fontWeight: 600,
-                color: "#5b4a36",
-                lineHeight: 1.5,
-                textWrap: "balance"
-              }}>
-                {result.subtitle}
-              </p>
-            )}
-
-            {/* 插畫 */}
-            {result.resultImage && (
-              <div style={{
-                maxWidth: 240,
-                margin: "4px auto 16px",
-                display: "flex",
-                justifyContent: "center"
-              }}>
+            {/* 插畫（附防破圖 Fallback） */}
+            {imageSrc && (
+              <div className="illustration-vignette">
                 <img
-                  src={result.resultImage}
+                  src={imageSrc}
                   alt={result.title}
-                  style={{
-                    maxWidth: "100%",
-                    maxHeight: 142,
-                    width: "auto",
-                    height: "auto",
-                    objectFit: "contain",
-                    display: "block",
-                    borderRadius: 12,
-                    filter: "drop-shadow(0 8px 16px rgba(58, 36, 12, 0.25))"
+                  className="vignette-img"
+                  onError={() => {
+                    // 如果圖片加載失敗，使用專案中預設的插畫或備用圖片
+                    setImageSrc("/images/gift-fallback.png");
                   }}
                 />
               </div>
             )}
 
-            {/* 標籤 */}
+            {/* 關鍵字標籤 */}
             {result.keywords?.length > 0 && (
-              <div style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "center",
-                gap: "6px",
-                margin: "12px 0 4px"
-              }}>
+              <div className="tag-cloud">
                 {result.keywords.slice(0, 4).map((kw) => (
-                  <span key={kw} className="tag-pill">
+                  <span key={kw} className="tag-capsule">
                     #{kw}
                   </span>
                 ))}
@@ -604,56 +617,51 @@ export default function ResultShareCard({
             )}
           </div>
 
-          <div className="scroll-bottom-roll">
-            <span style={{ fontSize: "12px", color: "#6d583c", fontWeight: 700, letterSpacing: "0.04em" }}>
-              《{quiz.title}》
-            </span>
+          <div className="scroll-roll-bottom">
+            <span className="book-title-tag">《{quiz.title}》</span>
           </div>
         </div>
 
-        {/* 右欄：深度解析卡片與控制區 (電腦置右、手機順接下方) */}
-        <div className="insight-card-stack">
-          <div className="insight-box">
-            <div className="insight-box-title">✦ 靈魂內在特質</div>
-            <p className="insight-box-text">{result.innerEssence}</p>
+        {/* 右欄：深度解析區與按鈕面板 */}
+        <div className="insight-cards-wrapper">
+          <div className="card-block">
+            <div className="card-block-header">✦ 靈魂內在特質</div>
+            <p className="card-block-body">{result.innerEssence}</p>
           </div>
 
-          <div className="insight-box">
-            <div className="insight-box-title">✦ 朋友眼中的你</div>
-            <p className="insight-box-text">{result.throughOthersEyes}</p>
+          <div className="card-block">
+            <div className="card-block-header">✦ 朋友眼中的你</div>
+            <p className="card-block-body">{result.throughOthersEyes}</p>
           </div>
 
-          <div className="insight-box">
-            <div className="insight-box-title">✦ 魔法處方箋</div>
-            <p className="insight-box-text">{result.prescription}</p>
+          <div className="card-block">
+            <div className="card-block-header">✦ 魔法處方箋</div>
+            <p className="card-block-body">{result.prescription}</p>
           </div>
 
           {/* 共鳴與火花 */}
-          <div className="affinity-panel">
-            <div style={{ fontWeight: 800, color: "#3a2815", marginBottom: 3 }}>
+          <div className="connection-box">
+            <div className="connection-item" style={{ marginBottom: 4 }}>
               {soulmateLine}
             </div>
-            <div style={{ fontWeight: 800, color: "#3a2815" }}>
+            <div className="connection-item">
               {clashLine}
             </div>
           </div>
 
-          {/* 操作控制面板 */}
-          <div className="actions-panel">
+          {/* 功能操作組 */}
+          <div className="action-button-group">
             <button
               type="button"
-              className="btn-action-main btn-action-gold"
+              className="btn-universal btn-universal-gold"
               disabled={rendering}
               onClick={handleDownloadPng}
             >
               <span>⬇</span> {rendering ? "繪製圖卡中..." : "下載典藏結果圖卡 (PNG)"}
             </button>
 
-            {/* 點擊分享或重新占卜在 QuizRunnerClient 中管理 */}
-            <div style={{ display: "none" }}>
-              {/* 用於 canvas 產生的高畫質 PNG */}
-              <canvas ref={canvasRef} style={{ display: "none" }} aria-hidden="true" />
-            </div>
+            {/* 隱藏畫布：僅用於 PNG 產出 */}
+            <canvas ref={canvasRef} style={{ display: "none" }} aria-hidden="true" />
           </div>
         </div>
       </div>
