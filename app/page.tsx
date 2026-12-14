@@ -194,8 +194,7 @@ export default function HomePage() {
                   marginBottom: 14,
                 }}
               >
-                預計 {featuredQuiz.estimatedMinutes} 分鐘 ・{" "}
-                {(featuredQuiz.stats?.completions || 0).toLocaleString()} 人已占卜
+                預計 {featuredQuiz.estimatedMinutes} 分鐘
               </div>
               <Link href={`/q/${featuredQuiz.slug}`} className="btn-wax">
                 開啟卷軸 ✦ START QUIZ
