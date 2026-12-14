@@ -12,14 +12,14 @@ const CARD_H = 1440;
 const DEFAULT_SOULMATE_NOTES: Record<string, string> = {
   裝著星光的音樂盒: "不必多說什麼，光是在同一個安靜房間就很有默契",
   永不熄滅的壁爐火種: "一個負責點亮微光、一個負責穩穩走遠，越聊越安心",
-  通往未知秘境的銀鑰匙: "總能一起推開新風景，把平凡日子變成小小冒險",
+  通往未知秘境的金鑰匙: "總能一起推開新風景，把平凡日子變成小小冒險",
   冬夜不凋的秘境花冠: "懂得替彼此留住細膩時刻，連沉默都帶著溫度",
 };
 
 const DEFAULT_CLASH_NOTES: Record<string, string> = {
   裝著星光的音樂盒: "節奏一快就容易各自安靜，需要多一點溫柔翻譯",
   永不熄滅的壁爐火種: "兩團火靠得太近時既炙熱又考驗默契，一碰就亮",
-  通往未知秘境的銀鑰匙: "一個想定下來、一個想往外走，像風與燈火的拉扯",
+  通往未知秘境的金鑰匙: "一個想定下來、一個想往外走，像風與燈火的拉扯",
   冬夜不凋的秘境花冠: "看事情的角度很不一樣，卻常常擦出意想不到的火花",
 };
 
@@ -50,7 +50,6 @@ function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => {
-      // 若外部圖床未開放 CORS，退回不帶 crossOrigin 再試一次以利畫面顯示
       const fallbackImg = new Image();
       fallbackImg.onload = () => resolve(fallbackImg);
       fallbackImg.onerror = () => resolve(null);
@@ -93,12 +92,13 @@ function drawRoundedRect(
   h: number,
   r: number
 ) {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
 }
 
@@ -116,6 +116,7 @@ export async function renderResultCardToCanvas(
 
   canvas.width = CARD_W;
   canvas.height = CARD_H;
+  ctx.clearRect(0, 0, CARD_W, CARD_H);
 
   const bgImg = await loadCorsImage(STARRY_RESULT_BG_URL);
   if (bgImg) {
@@ -133,6 +134,7 @@ export async function renderResultCardToCanvas(
   const centerX = CARD_W / 2;
 
   ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#8c6223";
   ctx.font = "700 24px 'Noto Serif TC', serif";
   ctx.fillText("✦  你的命定占卜結果  ✦", centerX, 344);
@@ -197,7 +199,7 @@ export async function renderResultCardToCanvas(
 
     for (const tag of tags) {
       ctx.save();
-      drawRoundedRect(ctx, tx, cursorY, tag.w, pillH, 999);
+      drawRoundedRect(ctx, tx, cursorY, tag.w, pillH, pillH / 2);
       ctx.fillStyle = "rgba(255, 250, 238, 0.78)";
       ctx.fill();
       ctx.lineWidth = 1.2;
@@ -321,7 +323,6 @@ export default function ResultShareCard({
         setTimeout(() => URL.revokeObjectURL(url), 1500);
       }, "image/png");
     } catch {
-      // 若外部圖片未允許 CORS 污染畫布，提示使用者長按或截圖保存
       alert("因外部圖片來源權限限制，請直接長按或截圖保存圖卡。");
     }
   };
@@ -360,7 +361,6 @@ export default function ResultShareCard({
           }
         }
 
-        /* 左欄：不裁切含字底圖，改用純淨星夜框與羊皮紙層，桌機與手機皆不撞字 */
         .scroll-card-frame {
           background: linear-gradient(180deg, #0b132b 0%, #162244 50%, #0b132b 100%);
           border-radius: 20px;
@@ -486,7 +486,6 @@ export default function ResultShareCard({
           letter-spacing: 0.08em;
         }
 
-        /* 右欄解析卡片堆疊 */
         .insight-cards-wrapper {
           display: flex;
           flex-direction: column;
@@ -583,7 +582,6 @@ export default function ResultShareCard({
       />
 
       <div className="showcase-wrapper">
-        {/* 左欄：純 CSS 星夜羊皮紙卷軸，手機與電腦自適應高度、不裁切底圖文字 */}
         <div className="scroll-card-frame">
           <div className="scroll-inner-border">
             <div className="scroll-arch-header">
@@ -625,7 +623,6 @@ export default function ResultShareCard({
           </div>
         </div>
 
-        {/* 右欄：深度解析區與下載按鈕 */}
         <div className="insight-cards-wrapper">
           <div className="card-block">
             <div className="card-block-header">✦ 靈魂內在特質</div>
