@@ -1,5 +1,63 @@
 import { QuizDoc, QuizResultItem } from "@/types/quiz";
 
+export type ChristmasBaseKey =
+  | "starlight_box"
+  | "hearth_ember"
+  | "silver_key"
+  | "nocturne_bloom";
+
+export type ChristmasResultKey =
+  | ChristmasBaseKey
+  | "moonlight_hourglass"
+  | "brass_compass"
+  | "cocoa_mug"
+  | "blank_scroll";
+
+const CHRISTMAS_BASE_KEYS: ChristmasBaseKey[] = [
+  "starlight_box",
+  "hearth_ember",
+  "silver_key",
+  "nocturne_bloom",
+];
+
+/**
+ * 依四個基底維度的累計分數，判定午夜聖誕秘境的最終結果 key（共 8 款）
+ * 1. 隱藏款：四維度最高與最低差距 <= 2
+ * 2. 融合款：前兩名差距 <= 2 且落在指定雙修組合
+ * 3. 純血款：最高分維度
+ */
+export function resolveChristmasMagicGiftResult(
+  scores: Partial<Record<ChristmasBaseKey, number>>
+): ChristmasResultKey {
+  const ranked = CHRISTMAS_BASE_KEYS.map((key) => ({
+    key,
+    score: scores[key] ?? 0,
+  })).sort((a, b) => b.score - a.score);
+
+  const highest = ranked[0];
+  const second = ranked[1];
+  const lowest = ranked[ranked.length - 1];
+
+  if (highest.score - lowest.score <= 2) {
+    return "blank_scroll";
+  }
+
+  if (highest.score - second.score <= 2) {
+    const pair = [highest.key, second.key].sort().join("+");
+    if (pair === "nocturne_bloom+starlight_box") {
+      return "moonlight_hourglass";
+    }
+    if (pair === "hearth_ember+silver_key") {
+      return "brass_compass";
+    }
+    if (pair === "hearth_ember+starlight_box") {
+      return "cocoa_mug";
+    }
+  }
+
+  return highest.key;
+}
+
 export const DEFAULT_QUIZZES: QuizDoc[] = [
   {
     slug: "christmas-magic-gift",
@@ -208,6 +266,66 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
           "替自己留一點沒有 KPI 的生活片刻——拍下喜歡的天空、寫幾行心情、把喜歡的東西擺在眼前，你的細膩本身就是一種魔法。",
         soulmateTitle: "裝著星光的音樂盒",
         clashTitle: "永不熄滅的壁爐火種",
+      },
+      moonlight_hourglass: {
+        key: "moonlight_hourglass",
+        title: "封印月光的琉璃沙漏",
+        subtitle: "給連難過都很有電影感、擅長自我消化的深夜詩人",
+        resultImage: "",
+        keywords: ["深夜詩人", "情緒慢半拍", "自帶濾鏡", "溫柔消化"],
+        innerEssence:
+          "你的感受比別人深一層，當下發生什麼事往往不會立刻爆炸，而是等夜深人靜才慢慢倒進沙漏裡整理。這份琉璃沙漏收著微涼的月光，把你的敏感變成了獨一無二的洞察力。",
+        throughOthersEyes:
+          "安靜卻很有存在感，說話常帶點意想不到的畫面感；朋友難過時很愛找你聊，因為你不會急著講大道理。",
+        prescription:
+          "不用把所有情緒都熬成詩再交出去，這個聖誕節試著把一件還沒想清楚的小煩惱直接說給信任的人聽，會輕鬆很多。",
+        soulmateTitle: "會自動改道的黃銅羅盤",
+        clashTitle: "寫滿悄悄話的熱可可馬克杯",
+      },
+      brass_compass: {
+        key: "brass_compass",
+        title: "會自動改道的黃銅羅盤",
+        subtitle: "給一邊喊著好麻煩、一邊已經訂好車票的衝動派",
+        resultImage: "",
+        keywords: ["反差行動力", "說走就走", "熱血靈魂", "直覺導航"],
+        innerEssence:
+          "你嘴上偶爾會抱怨累、說這次想躺平，但只要心裡那股火被點燃，指針就會立刻轉向最有趣的那條路。你相信先出發再邊走邊修，比坐在原地沙盤推演更痛快。",
+        throughOthersEyes:
+          "超有生命力的氣氛製造機，大家還在群組投票去哪裡時，你通常已經把路線跟口袋名單都丟出來了。",
+        prescription:
+          "衝刺之餘記得替自己設一個「強制停靠站」，在年底前挑半天完全不排行程，讓指針也跟著放個假。",
+        soulmateTitle: "封印月光的琉璃沙漏",
+        clashTitle: "沒有署名的午夜空白卷軸",
+      },
+      cocoa_mug: {
+        key: "cocoa_mug",
+        title: "寫滿悄悄話的熱可可馬克杯",
+        subtitle: "給自己也很累、卻還是忍不住幫朋友留一盞燈的暖心擔當",
+        resultImage: "",
+        keywords: ["暖心擔當", "默默記小事", "嘴硬心軟", "安全感來源"],
+        innerEssence:
+          "你表達關心的方式很實際，可能不會說太肉麻的話，但會記得誰不吃香菜、誰最近加班到很晚。就算自己電量只剩兩格，還是習慣先把熱度分給身邊在意的人。",
+        throughOthersEyes:
+          "待在你身邊莫名有種踏實感，像冬天回家桌上剛好放著一杯溫熱飲料，不需要解釋太多就能被懂。",
+        prescription:
+          "杯子要先裝滿自己才能倒給別人，這個冬天把第一杯最濃的熱可可留給自己，順便大方收下別人的好意。",
+        soulmateTitle: "沒有署名的午夜空白卷軸",
+        clashTitle: "封印月光的琉璃沙漏",
+      },
+      blank_scroll: {
+        key: "blank_scroll",
+        title: "沒有署名的午夜空白卷軸",
+        subtitle: "給什麼都能接住、連聖誕老人都猜不透的神秘變色龍",
+        resultImage: "",
+        keywords: ["隱藏結局", "自由切換", "通透觀察者", "不被定義"],
+        innerEssence:
+          "你沒有被單一標籤框住，該溫柔時能傾聽、該衝刺時能扛事，獨處時也能把日子過得很有味道。這份空白卷軸不是什麼都沒有，而是代表你正站在可以自由寫下新劇本的位置。",
+        throughOthersEyes:
+          "好相處卻又帶點捉摸不透的魅力，不同圈子的朋友對你的形容常常完全不一樣，但大家都覺得跟你聊得來。",
+        prescription:
+          "既然抽到了連秘境都沒署名的隱藏卷軸，聖誕夜就親手寫下一個只屬於明年的任性願望，不用管它合不合理。",
+        soulmateTitle: "寫滿悄悄話的熱可可馬克杯",
+        clashTitle: "會自動改道的黃銅羅盤",
       },
     },
     stats: {
