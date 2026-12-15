@@ -7,9 +7,12 @@ import { quizAnalytics } from "@/lib/analytics";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { calculateQuizResult } from "@/lib/quiz-engine";
 import {
+  AmbientTheme,
   playOptionPluck,
   playRevealChord,
   playStartChime,
+  startAmbientSoundscape,
+  stopAmbientSoundscape,
 } from "@/lib/sanctuary-sound";
 import { QuizDoc } from "@/types/quiz";
 import ShareActionBar from "@/components/ShareActionBar";
@@ -117,6 +120,12 @@ function getArtworkVariant(slug: string) {
   return "featured" as const;
 }
 
+function getAmbientTheme(slug: string): AmbientTheme {
+  if (slug.includes("christmas") || slug.includes("gift")) return "christmas";
+  if (slug.includes("grimoire")) return "grimoire";
+  return "sanctuary";
+}
+
 export default function QuizRunnerClient({
   initialQuiz,
 }: {
@@ -157,8 +166,17 @@ export default function QuizRunnerClient({
       if (transitionTimerRef.current) {
         window.clearTimeout(transitionTimerRef.current);
       }
+      stopAmbientSoundscape();
     };
   }, []);
+
+  useEffect(() => {
+    if (hasStarted && soundEnabled) {
+      startAmbientSoundscape(true, getAmbientTheme(initialQuiz.slug));
+    } else {
+      stopAmbientSoundscape();
+    }
+  }, [hasStarted, soundEnabled, initialQuiz.slug]);
 
   useEffect(() => {
     if (!isFirebaseConfigured) return;
@@ -196,6 +214,7 @@ export default function QuizRunnerClient({
   const handleStartQuiz = () => {
     if (coverExiting) return;
     playStartChime(soundEnabled);
+    startAmbientSoundscape(soundEnabled, getAmbientTheme(initialQuiz.slug));
     quizAnalytics.startQuiz(initialQuiz.slug, initialQuiz.category);
     setCoverExiting(true);
 
@@ -237,6 +256,7 @@ export default function QuizRunnerClient({
     if (transitionTimerRef.current) {
       window.clearTimeout(transitionTimerRef.current);
     }
+    stopAmbientSoundscape();
     setPendingOptionId(null);
     setAnswers([]);
     setStepIndex(0);
@@ -283,8 +303,8 @@ export default function QuizRunnerClient({
           <button
             type="button"
             className={`sound-toggle-btn ${soundEnabled ? "" : "is-muted"}`}
-            aria-label={soundEnabled ? "關閉互動微音效" : "開啟互動微音效"}
-            title={soundEnabled ? "微音效已開啟" : "微音效已靜音"}
+            aria-label={soundEnabled ? "關閉環境音與互動微音效" : "開啟環境音與互動微音效"}
+            title={soundEnabled ? "環境音與微音效已開啟" : "音效已靜音"}
             onClick={() => setSoundEnabled((prev) => !prev)}
           >
             {soundEnabled ? "♪" : "✕"}
