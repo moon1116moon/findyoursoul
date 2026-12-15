@@ -14,6 +14,10 @@ const DEFAULT_SOULMATE_NOTES: Record<string, string> = {
   永不熄滅的壁爐火種: "一個負責點亮微光、一個負責穩穩走遠，越聊越安心",
   通往未知秘境的金鑰匙: "總能一起推開新風景，把平凡日子變成小小冒險",
   冬夜不凋的秘境花冠: "懂得替彼此留住細膩時刻，連沉默都帶著溫度",
+  封印月光的琉璃沙漏: "一個擅長捕捉夜色、一個說走就走，剛好互補成電影情節",
+  會自動改道的黃銅羅盤: "你負責臨時起意，他負責把每個瞬間收藏成詩",
+  寫滿悄悄話的熱可可馬克杯: "不用猜對方在想什麼，連空白都能安靜陪著彼此",
+  沒有署名的午夜空白卷軸: "再自由的靈魂，回到他身邊總有一杯剛好的熱可可",
 };
 
 const DEFAULT_CLASH_NOTES: Record<string, string> = {
@@ -21,6 +25,10 @@ const DEFAULT_CLASH_NOTES: Record<string, string> = {
   永不熄滅的壁爐火種: "兩團火靠得太近時既炙熱又考驗默契，一碰就亮",
   通往未知秘境的金鑰匙: "一個想定下來、一個想往外走，像風與燈火的拉扯",
   冬夜不凋的秘境花冠: "看事情的角度很不一樣，卻常常擦出意想不到的火花",
+  封印月光的琉璃沙漏: "一個習慣慢慢反芻情緒，一個只想立刻塞熱飲給你",
+  會自動改道的黃銅羅盤: "指針轉得飛快遇上不按牌理出牌，越鬥嘴越有趣",
+  寫滿悄悄話的熱可可馬克杯: "太直接的關心碰上愛躲起來消化的靈魂，需要抓點距離",
+  沒有署名的午夜空白卷軸: "一個早就訂好車票，一個還在想今晚要不要改寫劇本",
 };
 
 function getSoulmateLine(result: QuizResultItem): string {
@@ -327,9 +335,10 @@ export default function ResultShareCard({
     }
   };
 
+  const trimmedGiftUrl = result.resultImage?.trim() || "";
   const soulmateLine = getSoulmateLine(result);
   const clashLine = getClashLine(result);
-  const hasValidGiftImg = Boolean(result.resultImage?.trim()) && !giftImgFailed;
+  const hasValidGiftImg = Boolean(trimmedGiftUrl) && !giftImgFailed;
 
   return (
     <div className="divination-showcase-container">
@@ -452,6 +461,19 @@ export default function ResultShareCard({
           object-fit: contain;
           display: block;
           filter: drop-shadow(0 8px 18px rgba(58, 36, 12, 0.25));
+        }
+
+        .vignette-fallback-note {
+          margin: 0 auto 14px;
+          max-width: 260px;
+          padding: 8px 10px;
+          border-radius: 10px;
+          border: 1px dashed rgba(142, 41, 44, 0.45);
+          background: rgba(142, 41, 44, 0.06);
+          color: #7d1d20;
+          font-size: 11px;
+          line-height: 1.45;
+          word-break: break-all;
         }
 
         .tag-cloud {
@@ -595,15 +617,23 @@ export default function ResultShareCard({
                 <p className="scroll-subtitle">{result.subtitle}</p>
               )}
 
-              {hasValidGiftImg && (
+              {hasValidGiftImg ? (
                 <div className="illustration-vignette">
                   <img
-                    src={result.resultImage}
+                    src={trimmedGiftUrl}
                     alt={result.title}
                     className="vignette-img"
                     onError={() => setGiftImgFailed(true)}
                   />
                 </div>
+              ) : (
+                process.env.NODE_ENV !== "production" && (
+                  <div className="vignette-fallback-note">
+                    {trimmedGiftUrl
+                      ? `插畫載入失敗：${trimmedGiftUrl}`
+                      : `尚未設定 ${result.key} 的 resultImage`}
+                  </div>
+                )
               )}
 
               {result.keywords?.length > 0 && (
