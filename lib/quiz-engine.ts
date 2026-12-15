@@ -271,7 +271,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "moonlight_hourglass",
         title: "封印月光的琉璃沙漏",
         subtitle: "給連難過都很有電影感、擅長自我消化的深夜詩人",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797305356/%E7%8E%BB%E7%92%83%E7%A0%82%E9%9C%B2.png",
         keywords: ["深夜詩人", "情緒慢半拍", "自帶濾鏡", "溫柔消化"],
         innerEssence:
           "你的感受比別人深一層，當下發生什麼事往往不會立刻爆炸，而是等夜深人靜才慢慢倒進沙漏裡整理。這份琉璃沙漏收著微涼的月光，把你的敏感變成了獨一無二的洞察力。",
@@ -286,7 +286,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "brass_compass",
         title: "會自動改道的黃銅羅盤",
         subtitle: "給一邊喊著好麻煩、一邊已經訂好車票的衝動派",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797305348/%E7%BE%85%E7%9B%A4.png",
         keywords: ["反差行動力", "說走就走", "熱血靈魂", "直覺導航"],
         innerEssence:
           "你嘴上偶爾會抱怨累、說這次想躺平，但只要心裡那股火被點燃，指針就會立刻轉向最有趣的那條路。你相信先出發再邊走邊修，比坐在原地沙盤推演更痛快。",
@@ -301,7 +301,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "cocoa_mug",
         title: "寫滿悄悄話的熱可可馬克杯",
         subtitle: "給自己也很累、卻還是忍不住幫朋友留一盞燈的暖心擔當",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797305417/%E7%86%B1%E5%8F%AF%E5%8F%AF.png",
         keywords: ["暖心擔當", "默默記小事", "嘴硬心軟", "安全感來源"],
         innerEssence:
           "你表達關心的方式很實際，可能不會說太肉麻的話，但會記得誰不吃香菜、誰最近加班到很晚。就算自己電量只剩兩格，還是習慣先把熱度分給身邊在意的人。",
@@ -316,7 +316,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "blank_scroll",
         title: "沒有署名的午夜空白卷軸",
         subtitle: "給什麼都能接住、連聖誕老人都猜不透的神秘變色龍",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797305344/%E7%A9%BA%E7%99%BD%E7%B4%99.png",
         keywords: ["隱藏結局", "自由切換", "通透觀察者", "不被定義"],
         innerEssence:
           "你沒有被單一標籤框住，該溫柔時能傾聽、該衝刺時能扛事，獨處時也能把日子過得很有味道。這份空白卷軸不是什麼都沒有，而是代表你正站在可以自由寫下新劇本的位置。",
