@@ -16,9 +16,81 @@ import ShareActionBar from "@/components/ShareActionBar";
 import ResultShareCard from "@/components/ResultShareCard";
 import QuizArtworkSlot from "@/components/QuizArtworkSlot";
 
+type ChristmasBaseKey =
+  | "starlight_box"
+  | "hearth_ember"
+  | "silver_key"
+  | "nocturne_bloom";
+
+const CHRISTMAS_BASE_KEYS: ChristmasBaseKey[] = [
+  "starlight_box",
+  "hearth_ember",
+  "silver_key",
+  "nocturne_bloom",
+];
+
+function resolveChristmasMagicGiftKey(
+  quiz: QuizDoc,
+  answerIds: string[]
+): string {
+  const totals: Record<ChristmasBaseKey, number> = {
+    starlight_box: 0,
+    hearth_ember: 0,
+    silver_key: 0,
+    nocturne_bloom: 0,
+  };
+
+  quiz.questions.forEach((question, index) => {
+    const pickedId = answerIds[index];
+    const picked = question.options.find((opt) => opt.id === pickedId);
+    if (!picked?.scores) return;
+
+    CHRISTMAS_BASE_KEYS.forEach((key) => {
+      totals[key] += picked.scores[key] ?? 0;
+    });
+  });
+
+  const ranked = CHRISTMAS_BASE_KEYS.map((key) => ({
+    key,
+    score: totals[key],
+  })).sort((a, b) => b.score - a.score);
+
+  const highest = ranked[0];
+  const second = ranked[1];
+  const lowest = ranked[ranked.length - 1];
+
+  if (highest.score - lowest.score <= 2 && quiz.results.blank_scroll) {
+    return "blank_scroll";
+  }
+
+  if (highest.score - second.score <= 2) {
+    const pair = [highest.key, second.key].sort().join("+");
+    if (
+      pair === "nocturne_bloom+starlight_box" &&
+      quiz.results.moonlight_hourglass
+    ) {
+      return "moonlight_hourglass";
+    }
+    if (
+      pair === "hearth_ember+silver_key" &&
+      quiz.results.brass_compass
+    ) {
+      return "brass_compass";
+    }
+    if (
+      pair === "hearth_ember+starlight_box" &&
+      quiz.results.cocoa_mug
+    ) {
+      return "cocoa_mug";
+    }
+  }
+
+  return highest.key;
+}
+
 const DEFAULT_INTROS: Record<string, string> = {
   "christmas-magic-gift":
-    "冬夜微光灑落在秘境雪徑上，四份封存著不同心境的聖誕禮物正靜候著你。放慢呼吸，跟著直覺走進這場午夜占卜，看看此刻的靈魂最需要哪一份魔法陪伴。",
+    "冬夜微光灑落在秘境雪徑上，八份封存著不同心境的聖誕禮物正靜候著你。放慢呼吸，跟著直覺走進這場午夜占卜，看看此刻的靈魂最需要哪一份魔法陪伴。",
   "forbidden-grimoire":
     "秘境書架深處放著一本只對有緣人顯影的禁書，一面寫著眾人眼中的你，另一面藏著熟人才能讀懂的反差篇章。翻開書頁，看看你的表裡之間有著怎樣的靈魂設定。",
   "soul-sanctuary":
@@ -68,7 +140,10 @@ export default function QuizRunnerClient({
   const isFinished = hasStarted && answers.length >= initialQuiz.questions.length;
   const currentQuestion = initialQuiz.questions[stepIndex];
   const computedResult = isFinished
-    ? calculateQuizResult(initialQuiz, answers)
+    ? initialQuiz.slug === "christmas-magic-gift"
+      ? initialQuiz.results[resolveChristmasMagicGiftKey(initialQuiz, answers)] ??
+        calculateQuizResult(initialQuiz, answers)
+      : calculateQuizResult(initialQuiz, answers)
     : null;
   const computedResultKey = computedResult?.key ?? "";
 
