@@ -1,603 +1,405 @@
-"use client";
+export type AmbientTheme = "christmas" | "grimoire" | "sanctuary";
 
-import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { doc, increment, updateDoc } from "firebase/firestore";
-import { quizAnalytics } from "@/lib/analytics";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
-import { calculateQuizResult } from "@/lib/quiz-engine";
-import {
-  AmbientTheme,
-  playOptionPluck,
-  playRevealChord,
-  playStartChime,
-  startAmbientSoundscape,
-  stopAmbientSoundscape,
-  unlockSanctuaryAudio,
-} from "@/lib/sanctuary-sound";
-import { QuizDoc } from "@/types/quiz";
-import ShareActionBar from "@/components/ShareActionBar";
-import ResultShareCard from "@/components/ResultShareCard";
-import QuizArtworkSlot from "@/components/QuizArtworkSlot";
+let sharedCtx: AudioContext | null = null;
+let noiseBufferCache: AudioBuffer | null = null;
 
-type ChristmasBaseKey =
-  | "starlight_box"
-  | "hearth_ember"
-  | "silver_key"
-  | "nocturne_bloom";
+interface AmbientEngine {
+  theme: AmbientTheme;
+  masterGain: GainNode;
+  timers: number[];
+}
 
-const CHRISTMAS_BASE_KEYS: ChristmasBaseKey[] = [
-  "starlight_box",
-  "hearth_ember",
-  "silver_key",
-  "nocturne_bloom",
-];
+let activeAmbient: AmbientEngine | null = null;
 
-function resolveChristmasMagicGiftKey(
-  quiz: QuizDoc,
-  answerIds: string[]
-): string {
-  const totals: Record<ChristmasBaseKey, number> = {
-    starlight_box: 0,
-    hearth_ember: 0,
-    silver_key: 0,
-    nocturne_bloom: 0,
-  };
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) return null;
 
-  quiz.questions.forEach((question, index) => {
-    const pickedId = answerIds[index];
-    const picked = question.options.find((opt) => opt.id === pickedId);
-    if (!picked?.scores) return;
-
-    CHRISTMAS_BASE_KEYS.forEach((key) => {
-      totals[key] += picked.scores[key] ?? 0;
-    });
-  });
-
-  const ranked = CHRISTMAS_BASE_KEYS.map((key) => ({
-    key,
-    score: totals[key],
-  })).sort((a, b) => b.score - a.score);
-
-  const highest = ranked[0];
-  const second = ranked[1];
-  const lowest = ranked[ranked.length - 1];
-
-  if (highest.score - lowest.score <= 2 && quiz.results.blank_scroll) {
-    return "blank_scroll";
+  if (!sharedCtx) {
+    sharedCtx = new AudioCtx();
   }
+  return sharedCtx;
+}
 
-  if (highest.score - second.score <= 2) {
-    const pair = [highest.key, second.key].sort().join("+");
-    if (
-      pair === "nocturne_bloom+starlight_box" &&
-      quiz.results.moonlight_hourglass
-    ) {
-      return "moonlight_hourglass";
-    }
-    if (
-      pair === "hearth_ember+silver_key" &&
-      quiz.results.brass_compass
-    ) {
-      return "brass_compass";
-    }
-    if (
-      pair === "hearth_ember+starlight_box" &&
-      quiz.results.cocoa_mug
-    ) {
-      return "cocoa_mug";
+export function isSanctuaryAudioRunning(): boolean {
+  return Boolean(sharedCtx && sharedCtx.state === "running");
+}
+
+export async function unlockSanctuaryAudio(): Promise<boolean> {
+  const ctx = getAudioContext();
+  if (!ctx) return false;
+  if (ctx.state === "suspended") {
+    try {
+      await ctx.resume();
+    } catch {
+      return false;
     }
   }
-
-  return highest.key;
+  return ctx.state === "running";
 }
 
-const DEFAULT_INTROS: Record<string, string> = {
-  "christmas-magic-gift":
-    "冬夜微光灑落在秘境雪徑上，八份封存著不同心境的聖誕禮物正靜候著你。放慢呼吸，跟著直覺走進這場午夜占卜，看看此刻的靈魂最需要哪一份魔法陪伴。",
-  "forbidden-grimoire":
-    "秘境書架深處放著一本只對有緣人顯影的禁書，一面寫著眾人眼中的你，另一面藏著熟人才能讀懂的反差篇章。翻開書頁，看看你的表裡之間有著怎樣的靈魂設定。",
-  "soul-sanctuary":
-    "當喧囂與待辦事項把能量一點一滴抽乾，你的靈魂其實早有想去棲息的地方。走進夜空與花海交織的秘境，找出最適合你此刻喘息、回血與重啟的避難所。",
-};
-
-const REVEAL_MOTES = [
-  { left: "12%", top: "24%", size: 5, dx: "-10px", delay: "40ms" },
-  { left: "22%", top: "48%", size: 4, dx: "12px", delay: "110ms" },
-  { left: "31%", top: "18%", size: 6, dx: "-8px", delay: "70ms" },
-  { left: "44%", top: "34%", size: 4, dx: "14px", delay: "150ms" },
-  { left: "58%", top: "20%", size: 5, dx: "-12px", delay: "90ms" },
-  { left: "69%", top: "42%", size: 4, dx: "9px", delay: "130ms" },
-  { left: "78%", top: "22%", size: 6, dx: "11px", delay: "60ms" },
-  { left: "86%", top: "52%", size: 4, dx: "-11px", delay: "160ms" },
-  { left: "18%", top: "68%", size: 5, dx: "8px", delay: "180ms" },
-  { left: "82%", top: "66%", size: 5, dx: "-9px", delay: "140ms" },
-];
-
-function getArtworkVariant(slug: string) {
-  if (slug.includes("grimoire")) return "grimoire" as const;
-  if (slug.includes("sanctuary")) return "sanctuary" as const;
-  if (slug.includes("christmas") || slug.includes("gift")) return "gift" as const;
-  return "featured" as const;
+function getSharedNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
+    return noiseBufferCache;
+  }
+  const length = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  noiseBufferCache = buffer;
+  return buffer;
 }
 
-function getAmbientTheme(slug: string): AmbientTheme {
-  if (slug.includes("christmas") || slug.includes("gift")) return "christmas";
-  if (slug.includes("grimoire")) return "grimoire";
-  return "sanctuary";
+/** 單顆乾燥木柴「劈啪」火星爆裂聲（短促清脆、無任何持續馬達底噪） */
+function triggerFirePop(ctx: AudioContext, destination: AudioNode) {
+  if (ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  const isLoudPop = Math.random() < 0.25;
+  const duration = isLoudPop
+    ? 0.014 + Math.random() * 0.016
+    : 0.006 + Math.random() * 0.01;
+
+  const src = ctx.createBufferSource();
+  src.buffer = getSharedNoiseBuffer(ctx);
+  const offset = Math.random() * 1.8;
+
+  // 高通濾波：徹底切掉 1600Hz 以下所有轟轟聲，只留清脆木頭爆裂高頻
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.setValueAtTime(1700 + Math.random() * 1800, now);
+
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = "bandpass";
+  bandpass.frequency.setValueAtTime(2600 + Math.random() * 2400, now);
+  bandpass.Q.setValueAtTime(1.2 + Math.random() * 1.5, now);
+
+  const gain = ctx.createGain();
+  const peak = isLoudPop
+    ? 0.16 + Math.random() * 0.14
+    : 0.05 + Math.random() * 0.08;
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(peak, now + 0.0015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  src.connect(highpass);
+  highpass.connect(bandpass);
+  bandpass.connect(gain);
+  gain.connect(destination);
+
+  src.start(now, offset, duration + 0.005);
 }
 
-export default function QuizRunnerClient({
-  initialQuiz,
-}: {
-  initialQuiz: QuizDoc;
-}) {
-  const [hasStarted, setHasStarted] = useState(false);
-  const [coverExiting, setCoverExiting] = useState(false);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [stepDir, setStepDir] = useState<1 | -1>(1);
-  const [answers, setAnswers] = useState<string[]>([]);
-  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [showMotes, setShowMotes] = useState(false);
+/** 遠處稀疏小風鈴輕響 */
+function triggerDistantChime(ctx: AudioContext, destination: AudioNode) {
+  if (ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  const freqs = [1567.98, 1760.0, 2093.0, 2349.32, 2637.02];
+  const baseFreq = freqs[Math.floor(Math.random() * freqs.length)];
+  const duration = 2.6 + Math.random() * 1.4;
 
-  const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const transitionTimerRef = useRef<number | null>(null);
-  const revealHandledRef = useRef(false);
-  const soundEnabledRef = useRef(soundEnabled);
-  soundEnabledRef.current = soundEnabled;
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const gain = ctx.createGain();
 
-  const isFinished = hasStarted && answers.length >= initialQuiz.questions.length;
-  const currentQuestion = initialQuiz.questions[stepIndex];
-  const computedResult = isFinished
-    ? initialQuiz.slug === "christmas-magic-gift"
-      ? initialQuiz.results[resolveChristmasMagicGiftKey(initialQuiz, answers)] ??
-        calculateQuizResult(initialQuiz, answers)
-      : calculateQuizResult(initialQuiz, answers)
-    : null;
-  const computedResultKey = computedResult?.key ?? "";
+  osc1.type = "sine";
+  osc1.frequency.setValueAtTime(baseFreq, now);
 
-  const introText =
-    initialQuiz.intro?.trim() ||
-    DEFAULT_INTROS[initialQuiz.slug] ||
-    initialQuiz.subtitle;
+  osc2.type = "sine";
+  osc2.frequency.setValueAtTime(baseFreq * 2.756, now);
 
-  useEffect(() => {
-    return () => {
-      if (transitionTimerRef.current) {
-        window.clearTimeout(transitionTimerRef.current);
+  const overtoneGain = ctx.createGain();
+  overtoneGain.gain.setValueAtTime(0.15, now);
+
+  const peak = 0.013 + Math.random() * 0.009;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(peak, now + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc1.connect(gain);
+  osc2.connect(overtoneGain);
+  overtoneGain.connect(gain);
+  gain.connect(destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + duration + 0.05);
+  osc2.stop(now + duration + 0.05);
+}
+
+/** 窗櫺單滴夜雨輕敲聲 */
+function triggerRainDrop(ctx: AudioContext, destination: AudioNode) {
+  if (ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  const duration = 0.045;
+  const startFreq = 900 + Math.random() * 700;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(startFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(startFreq * 1.45, now + duration);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.018 + Math.random() * 0.015, now + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.01);
+}
+
+/** 深夜羊皮書翻頁摩擦聲 */
+function triggerPageRustle(ctx: AudioContext, destination: AudioNode) {
+  if (ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  const duration = 0.28 + Math.random() * 0.2;
+
+  const src = ctx.createBufferSource();
+  src.buffer = getSharedNoiseBuffer(ctx);
+  const offset = Math.random() * 1.4;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(2400, now);
+  filter.frequency.exponentialRampToValueAtTime(3600, now + duration * 0.6);
+  filter.Q.setValueAtTime(1.6, now);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.045, now + duration * 0.35);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(destination);
+
+  src.start(now, offset, duration + 0.02);
+}
+
+/** 啟動純淨無底噪的環境音效 */
+export async function startAmbientSoundscape(
+  enabled: boolean,
+  theme: AmbientTheme = "sanctuary"
+): Promise<boolean> {
+  if (!enabled) {
+    stopAmbientSoundscape();
+    return false;
+  }
+
+  const ctx = getAudioContext();
+  if (!ctx) return false;
+
+  if (ctx.state === "suspended") {
+    try {
+      await ctx.resume();
+    } catch {
+      return false;
+    }
+  }
+
+  if (ctx.state !== "running") {
+    return false;
+  }
+
+  if (activeAmbient && activeAmbient.theme === theme) {
+    return true;
+  }
+
+  stopAmbientSoundscape();
+
+  const now = ctx.currentTime;
+  const masterGain = ctx.createGain();
+  masterGain.gain.setValueAtTime(0.95, now);
+  masterGain.connect(ctx.destination);
+
+  const timers: number[] = [];
+
+  if (theme === "christmas") {
+    // 1. 清脆木柴火星爆裂聲（完全無連續底噪）
+    const scheduleFire = () => {
+      if (!activeAmbient || activeAmbient.masterGain !== masterGain) return;
+      triggerFirePop(ctx, masterGain);
+
+      // 偶爾連續 2～3 聲細碎劈啪
+      if (Math.random() < 0.45) {
+        timers.push(
+          window.setTimeout(
+            () => triggerFirePop(ctx, masterGain),
+            45 + Math.random() * 90
+          )
+        );
       }
-      stopAmbientSoundscape();
+      if (Math.random() < 0.2) {
+        timers.push(
+          window.setTimeout(
+            () => triggerFirePop(ctx, masterGain),
+            140 + Math.random() * 140
+          )
+        );
+      }
+
+      const nextDelay = 240 + Math.random() * 1200;
+      timers.push(window.setTimeout(scheduleFire, nextDelay));
     };
-  }, []);
+    timers.push(window.setTimeout(scheduleFire, 120));
 
-  /** 一進到測驗首頁就啟動環境白噪音，並監聽首次互動解鎖瀏覽器音訊 */
-  useEffect(() => {
-    const theme = getAmbientTheme(initialQuiz.slug);
-
-    if (!soundEnabled) {
-      stopAmbientSoundscape();
-      return;
-    }
-
-    startAmbientSoundscape(true, theme);
-
-    const handleFirstInteraction = () => {
-      if (!soundEnabledRef.current) return;
-      unlockSanctuaryAudio();
-      startAmbientSoundscape(true, theme);
+    // 2. 遠處稀疏風鈴（每 14～25 秒偶爾輕敲一聲）
+    const scheduleChime = () => {
+      if (!activeAmbient || activeAmbient.masterGain !== masterGain) return;
+      triggerDistantChime(ctx, masterGain);
+      if (Math.random() < 0.2) {
+        timers.push(
+          window.setTimeout(
+            () => triggerDistantChime(ctx, masterGain),
+            850 + Math.random() * 850
+          )
+        );
+      }
+      const nextDelay = 14000 + Math.random() * 11000;
+      timers.push(window.setTimeout(scheduleChime, nextDelay));
     };
-
-    window.addEventListener("pointerdown", handleFirstInteraction, { passive: true });
-    window.addEventListener("keydown", handleFirstInteraction, { passive: true });
-
-    return () => {
-      window.removeEventListener("pointerdown", handleFirstInteraction);
-      window.removeEventListener("keydown", handleFirstInteraction);
+    timers.push(window.setTimeout(scheduleChime, 4800));
+  } else if (theme === "grimoire") {
+    // 1. 窗櫺偶爾雨滴輕敲
+    const scheduleRain = () => {
+      if (!activeAmbient || activeAmbient.masterGain !== masterGain) return;
+      triggerRainDrop(ctx, masterGain);
+      const nextDelay = 350 + Math.random() * 1400;
+      timers.push(window.setTimeout(scheduleRain, nextDelay));
     };
-  }, [soundEnabled, initialQuiz.slug]);
+    timers.push(window.setTimeout(scheduleRain, 300));
 
-  useEffect(() => {
-    if (!isFirebaseConfigured) return;
-    updateDoc(doc(db, "quizzes", initialQuiz.slug), {
-      "stats.views": increment(1),
-    }).catch(() => {});
-  }, [initialQuiz.slug]);
+    // 2. 偶爾翻動古籍書頁聲
+    const schedulePage = () => {
+      if (!activeAmbient || activeAmbient.masterGain !== masterGain) return;
+      triggerPageRustle(ctx, masterGain);
+      const nextDelay = 6500 + Math.random() * 8000;
+      timers.push(window.setTimeout(schedulePage, nextDelay));
+    };
+    timers.push(window.setTimeout(schedulePage, 2600));
+  } else {
+    // 預設靈魂棲所：安靜星夜裡極稀疏的遠處風鈴
+    const scheduleChime = () => {
+      if (!activeAmbient || activeAmbient.masterGain !== masterGain) return;
+      triggerDistantChime(ctx, masterGain);
+      const nextDelay = 12000 + Math.random() * 12000;
+      timers.push(window.setTimeout(scheduleChime, nextDelay));
+    };
+    timers.push(window.setTimeout(scheduleChime, 2200));
+  }
 
-  useEffect(() => {
-    if (!isFinished) {
-      revealHandledRef.current = false;
-      setShowMotes(false);
-      return;
-    }
-
-    if (!revealHandledRef.current) {
-      revealHandledRef.current = true;
-      playRevealChord(soundEnabledRef.current);
-      if (computedResultKey) {
-        quizAnalytics.completeQuiz(initialQuiz.slug, computedResultKey);
-      }
-      if (isFirebaseConfigured) {
-        updateDoc(doc(db, "quizzes", initialQuiz.slug), {
-          "stats.completions": increment(1),
-        }).catch(() => {});
-      }
-    }
-
-    setShowMotes(true);
-    const moteTimer = window.setTimeout(() => setShowMotes(false), 1450);
-
-    return () => window.clearTimeout(moteTimer);
-  }, [isFinished, initialQuiz.slug, computedResultKey]);
-
-  const handleStartQuiz = () => {
-    if (coverExiting) return;
-    unlockSanctuaryAudio();
-    playStartChime(soundEnabled);
-    startAmbientSoundscape(soundEnabled, getAmbientTheme(initialQuiz.slug));
-    quizAnalytics.startQuiz(initialQuiz.slug, initialQuiz.category);
-    setCoverExiting(true);
-
-    transitionTimerRef.current = window.setTimeout(() => {
-      setAnswers([]);
-      setStepIndex(0);
-      setStepDir(1);
-      setPendingOptionId(null);
-      setCoverExiting(false);
-      setHasStarted(true);
-    }, 180);
+  activeAmbient = {
+    theme,
+    masterGain,
+    timers,
   };
 
-  const handlePickOption = (optionId: string) => {
-    if (pendingOptionId) return;
-    setPendingOptionId(optionId);
-    playOptionPluck(soundEnabled, stepIndex);
+  return true;
+}
 
-    transitionTimerRef.current = window.setTimeout(() => {
-      const nextAnswers = [...answers];
-      nextAnswers[stepIndex] = optionId;
-      setAnswers(nextAnswers);
-      setPendingOptionId(null);
+/** 停止環境音效 */
+export function stopAmbientSoundscape() {
+  if (!activeAmbient) return;
+  const engine = activeAmbient;
+  activeAmbient = null;
 
-      if (stepIndex + 1 < initialQuiz.questions.length) {
-        setStepDir(1);
-        setStepIndex(stepIndex + 1);
-      }
-    }, 140);
-  };
+  engine.timers.forEach((id) => window.clearTimeout(id));
 
-  const handlePrevQuestion = () => {
-    if (pendingOptionId || stepIndex <= 0) return;
-    setStepDir(-1);
-    setStepIndex(stepIndex - 1);
-  };
+  const ctx = sharedCtx;
+  if (ctx) {
+    const now = ctx.currentTime;
+    try {
+      engine.masterGain.gain.cancelScheduledValues(now);
+      engine.masterGain.gain.setValueAtTime(
+        Math.max(engine.masterGain.gain.value, 0.0001),
+        now
+      );
+      engine.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    } catch {}
 
-  const handleRestart = () => {
-    if (transitionTimerRef.current) {
-      window.clearTimeout(transitionTimerRef.current);
-    }
-    setPendingOptionId(null);
-    setAnswers([]);
-    setStepIndex(0);
-    setStepDir(1);
-    setCoverExiting(false);
-    setHasStarted(false);
-  };
+    window.setTimeout(() => {
+      try {
+        engine.masterGain.disconnect();
+      } catch {}
+    }, 400);
+  }
+}
 
-  const trackMetric = (field: string) => {
-    if (!isFirebaseConfigured) return;
-    updateDoc(doc(db, "quizzes", initialQuiz.slug), {
-      [field]: increment(1),
-    }).catch(() => {});
-  };
+function playSoftPluck(
+  ctx: AudioContext,
+  freq: number,
+  startOffset: number,
+  duration: number,
+  peakGain: number
+) {
+  if (ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+  const now = ctx.currentTime + startOffset;
 
-  const themeStyle = initialQuiz.themeOverride?.enabled
-    ? ({
-        "--accent-gold": initialQuiz.themeOverride.accentColor,
-        "--wax-red": initialQuiz.themeOverride.waxColor,
-      } as React.CSSProperties)
-    : undefined;
+  const osc = ctx.createOscillator();
+  const overtone = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const overtoneGain = ctx.createGain();
 
-  return (
-    <main style={themeStyle}>
-      <div
-        style={{
-          marginBottom: 14,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <Link href="/" style={{ color: "#E2C275", textDecoration: "none", fontSize: 14 }}>
-          ← 回到靈魂占卜室
-        </Link>
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(freq, now);
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {initialQuiz.themeOverride?.enabled && initialQuiz.themeOverride.badgeText && (
-            <span style={{ fontSize: 12, color: "#FFE8A3" }}>
-              ✦ {initialQuiz.themeOverride.badgeText}
-            </span>
-          )}
-          <button
-            type="button"
-            className={`sound-toggle-btn ${soundEnabled ? "" : "is-muted"}`}
-            aria-label={soundEnabled ? "關閉環境音與互動微音效" : "開啟環境音與互動微音效"}
-            title={soundEnabled ? "環境音與微音效已開啟" : "音效已靜音"}
-            onClick={() => setSoundEnabled((prev) => !prev)}
-          >
-            {soundEnabled ? "♪" : "✕"}
-          </button>
-        </div>
-      </div>
+  overtone.type = "sine";
+  overtone.frequency.setValueAtTime(freq * 2, now);
 
-      {!hasStarted && (
-        <section
-          className={`parchment-panel ${coverExiting ? "cover-exit" : ""}`}
-          aria-label="測驗封面導言"
-        >
-          <div
-            style={{
-              textAlign: "center",
-              fontSize: 12.5,
-              fontWeight: 800,
-              letterSpacing: "0.18em",
-              color: "var(--accent-gold)",
-              marginBottom: 10,
-            }}
-          >
-            ✦ {initialQuiz.category} ・ 預計 {initialQuiz.estimatedMinutes} 分鐘 ・ 共{" "}
-            {initialQuiz.questions.length} 卷 ✦
-          </div>
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.018);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-          <h1
-            style={{
-              margin: "0 0 8px",
-              textAlign: "center",
-              fontSize: "clamp(22px, 4.2vw, 30px)",
-              fontWeight: 900,
-              lineHeight: 1.35,
-              color: "var(--ink-primary)",
-            }}
-          >
-            {initialQuiz.title}
-          </h1>
+  overtoneGain.gain.setValueAtTime(0.0001, now);
+  overtoneGain.gain.exponentialRampToValueAtTime(peakGain * 0.25, now + 0.012);
+  overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.55);
 
-          <p
-            style={{
-              margin: "0 auto 20px",
-              maxWidth: 560,
-              textAlign: "center",
-              fontSize: 14,
-              color: "var(--ink-muted)",
-              lineHeight: 1.6,
-            }}
-          >
-            {initialQuiz.subtitle}
-          </p>
+  osc.connect(gain);
+  overtone.connect(overtoneGain);
+  overtoneGain.connect(gain);
+  gain.connect(ctx.destination);
 
-          <div style={{ maxWidth: 420, margin: "0 auto 22px" }}>
-            <QuizArtworkSlot
-              imageUrl={initialQuiz.coverImage}
-              alt={initialQuiz.title}
-              variant={getArtworkVariant(initialQuiz.slug)}
-              height={210}
-            />
-          </div>
+  osc.start(now);
+  overtone.start(now);
+  osc.stop(now + duration + 0.03);
+  overtone.stop(now + duration * 0.6 + 0.03);
+}
 
-          <div
-            style={{
-              maxWidth: 560,
-              margin: "0 auto 24px",
-              padding: "16px 20px",
-              borderRadius: 12,
-              background: "rgba(255, 251, 242, 0.48)",
-              border: "1px solid rgba(166, 124, 55, 0.34)",
-              fontSize: 14.5,
-              lineHeight: 1.8,
-              color: "var(--ink-primary)",
-              textAlign: "center",
-            }}
-          >
-            {introText}
-          </div>
+/** 推開秘境封面頁時的輕柔啟程音 */
+export function playStartChime(enabled: boolean) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  playSoftPluck(ctx, 392.0, 0, 0.75, 0.055);
+  playSoftPluck(ctx, 587.33, 0.09, 0.9, 0.045);
+}
 
-          <div style={{ textAlign: "center" }}>
-            <button
-              type="button"
-              className="btn-wax"
-              style={{ padding: "12px 30px", fontSize: 15 }}
-              onClick={handleStartQuiz}
-            >
-              推開秘境，開始占卜 ✦
-            </button>
-          </div>
-        </section>
-      )}
+/** 點選選項時的泛音撥弦（隨題號沿五聲音階微幅升調） */
+export function playOptionPluck(enabled: boolean, stepIndex: number) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const pentatonic = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+  const freq = pentatonic[Math.min(stepIndex, pentatonic.length - 1)];
+  playSoftPluck(ctx, freq, 0, 0.68, 0.06);
+}
 
-      {hasStarted && !isFinished && currentQuestion && (
-        <section className="parchment-panel scroll-unfold">
-          <div
-            key={currentQuestion.id}
-            className="parchment-folio-stage"
-            style={{ "--folio-dir": stepDir } as React.CSSProperties}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: 13,
-                color: "var(--accent-gold)",
-                fontWeight: 700,
-                marginBottom: 10,
-              }}
-            >
-              <span>{initialQuiz.title}</span>
-              <span>
-                第 {stepIndex + 1} / {initialQuiz.questions.length} 卷
-              </span>
-            </div>
-
-            <h2
-              style={{
-                margin: "0 0 8px",
-                fontSize: "clamp(20px, 3.8vw, 26px)",
-                fontWeight: 900,
-              }}
-            >
-              {currentQuestion.text}
-            </h2>
-            {currentQuestion.hint && (
-              <p
-                style={{
-                  margin: "0 0 20px",
-                  fontSize: 13.5,
-                  color: "var(--ink-muted)",
-                }}
-              >
-                {currentQuestion.hint}
-              </p>
-            )}
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {currentQuestion.options.map((opt, idx) => {
-                const isSelected = pendingOptionId === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`btn-vellum-option ${isSelected ? "is-selected" : ""}`}
-                    onClick={() => handlePickOption(opt.id)}
-                  >
-                    <span className="vellum-opt-badge">
-                      {String.fromCharCode(65 + idx)}
-                    </span>
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {stepIndex > 0 && (
-              <div style={{ marginTop: 18 }}>
-                <button
-                  type="button"
-                  className="btn-parchment"
-                  style={{ fontSize: 13, padding: "6px 12px" }}
-                  onClick={handlePrevQuestion}
-                >
-                  ← 上一題
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {isFinished && computedResult && (
-        <section className="parchment-panel result-reveal-stage">
-          {showMotes && (
-            <div className="reveal-motes-layer" aria-hidden="true">
-              {REVEAL_MOTES.map((m, idx) => (
-                <span
-                  key={idx}
-                  className="reveal-mote"
-                  style={
-                    {
-                      left: m.left,
-                      top: m.top,
-                      width: m.size,
-                      height: m.size,
-                      "--mote-dx": m.dx,
-                      "--mote-delay": m.delay,
-                    } as React.CSSProperties
-                  }
-                />
-              ))}
-            </div>
-          )}
-
-          <ResultShareCard
-            quiz={initialQuiz}
-            result={computedResult}
-            canvasRef={resultCanvasRef}
-          />
-
-          {computedResult.sponsorCard?.enabled && (
-            <div
-              style={{
-                padding: "16px 18px",
-                marginBottom: 14,
-                borderRadius: 12,
-                background: "rgba(142, 41, 44, 0.07)",
-                border: "1px solid rgba(142, 41, 44, 0.35)",
-              }}
-            >
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--wax-red)" }}>
-                ✦ 品牌特展配方・{computedResult.sponsorCard.brandName}
-              </div>
-              <div style={{ fontSize: 17, fontWeight: 900, marginTop: 4 }}>
-                {computedResult.sponsorCard.title}
-              </div>
-              <p style={{ margin: "6px 0 12px", fontSize: 14, color: "var(--ink-muted)" }}>
-                {computedResult.sponsorCard.description}
-              </p>
-              <a
-                href={computedResult.sponsorCard.ctaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-parchment"
-                style={{ fontSize: 13.5 }}
-                onClick={() => {
-                  trackMetric("stats.sponsorClicks");
-                  quizAnalytics.clickSponsor(
-                    initialQuiz.slug,
-                    computedResult.sponsorCard!.brandName,
-                    computedResult.sponsorCard!.ctaUrl
-                  );
-                }}
-              >
-                {computedResult.sponsorCard.ctaText}
-              </a>
-            </div>
-          )}
-
-          <ShareActionBar
-            quiz={initialQuiz}
-            result={computedResult}
-            resultCanvasRef={resultCanvasRef}
-            onTrackShare={(ch) => {
-              if (ch === "native") {
-                trackMetric("stats.sharesThreads");
-                quizAnalytics.shareResult(
-                  initialQuiz.slug,
-                  computedResult.key,
-                  "web_share"
-                );
-              }
-              if (ch === "copy") {
-                trackMetric("stats.sharesDownload");
-                quizAnalytics.shareResult(
-                  initialQuiz.slug,
-                  computedResult.key,
-                  "download"
-                );
-              }
-            }}
-          />
-
-          <div style={{ marginTop: 18, textAlign: "center" }}>
-            <button
-              type="button"
-              className="btn-parchment"
-              style={{ fontSize: 13 }}
-              onClick={handleRestart}
-            >
-              ↻ 重新占卜這份卷軸
-            </button>
-          </div>
-        </section>
-      )}
-    </main>
-  );
+/** 揭曉命定結果時的溫柔三音和弦 */
+export function playRevealChord(enabled: boolean) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  playSoftPluck(ctx, 392.0, 0, 1.45, 0.05);
+  playSoftPluck(ctx, 493.88, 0.11, 1.55, 0.045);
+  playSoftPluck(ctx, 587.33, 0.22, 1.75, 0.05);
 }
