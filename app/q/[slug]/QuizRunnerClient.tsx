@@ -7,14 +7,9 @@ import { quizAnalytics } from "@/lib/analytics";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { calculateQuizResult } from "@/lib/quiz-engine";
 import {
-  AmbientTheme,
-  isSanctuaryAudioRunning,
   playOptionPluck,
   playRevealChord,
   playStartChime,
-  startAmbientSoundscape,
-  stopAmbientSoundscape,
-  unlockSanctuaryAudio,
 } from "@/lib/sanctuary-sound";
 import { QuizDoc } from "@/types/quiz";
 import ShareActionBar from "@/components/ShareActionBar";
@@ -93,82 +88,11 @@ function resolveChristmasMagicGiftKey(
   return highest.key;
 }
 
-type AlchemyBaseKey =
-  | "cedar_amber"
-  | "champagne_moon"
-  | "stardust_mint"
-  | "peach_obsidian";
-
-const ALCHEMY_BASE_KEYS: AlchemyBaseKey[] = [
-  "cedar_amber",
-  "champagne_moon",
-  "stardust_mint",
-  "peach_obsidian",
-];
-
-function resolveSoulAlchemyKey(quiz: QuizDoc, answerIds: string[]): string {
-  const totals: Record<AlchemyBaseKey, number> = {
-    cedar_amber: 0,
-    champagne_moon: 0,
-    stardust_mint: 0,
-    peach_obsidian: 0,
-  };
-
-  quiz.questions.forEach((question, index) => {
-    const pickedId = answerIds[index];
-    const picked = question.options.find((opt) => opt.id === pickedId);
-    if (!picked?.scores) return;
-
-    ALCHEMY_BASE_KEYS.forEach((key) => {
-      totals[key] += picked.scores[key] ?? 0;
-    });
-  });
-
-  const ranked = ALCHEMY_BASE_KEYS.map((key) => ({
-    key,
-    score: totals[key],
-  })).sort((a, b) => b.score - a.score);
-
-  const highest = ranked[0];
-  const second = ranked[1];
-  const lowest = ranked[ranked.length - 1];
-
-  // 四大維度極端平衡 -> 隱藏結局（ESTP / ESFP）
-  if (highest.score - lowest.score <= 3 && quiz.results.iridescent_elixir) {
-    return "iridescent_elixir";
-  }
-
-  // 雙維度融合魔藥（Ni / Ti / Si）
-  if (highest.score - second.score <= 3) {
-    const pair = [highest.key, second.key].sort().join("+");
-    if (
-      pair === "cedar_amber+peach_obsidian" &&
-      quiz.results.earl_grey_rose
-    ) {
-      return "earl_grey_rose";
-    }
-    if (
-      pair === "cedar_amber+champagne_moon" &&
-      quiz.results.sparkling_ginkgo
-    ) {
-      return "sparkling_ginkgo";
-    }
-    if (
-      pair === "peach_obsidian+stardust_mint" &&
-      quiz.results.caramel_chamomile
-    ) {
-      return "caramel_chamomile";
-    }
-  }
-
-  return highest.key;
-}
-
 const DEFAULT_INTROS: Record<string, string> = {
   "christmas-magic-gift":
     "冬夜微光灑落在秘境雪徑上，八份封存著不同心境的聖誕禮物正靜候著你。放慢呼吸，跟著直覺走進這場午夜占卜，看看此刻的靈魂最需要哪一份魔法陪伴。",
   "forbidden-grimoire":
-    "午夜的煉金工坊裡，玻璃燒瓶正隨著細雨聲微微共鳴。每個人的靈魂都由兩層截然不同的成分調配而成——上層漂浮著應對世界的保護色，瓶底沉澱著深夜獨處時的真實底色。憑直覺投入八種神秘原料，看看你的靈魂會萃取出哪一瓶表裡反差魔藥。",
+    "秘境書架深處放著一本只對有緣人顯影的禁書，一面寫著眾人眼中的你，另一面藏著熟人才能讀懂的反差篇章。翻開書頁，看看你的表裡之間有著怎樣的靈魂設定。",
   "soul-sanctuary":
     "當喧囂與待辦事項把能量一點一滴抽乾，你的靈魂其實早有想去棲息的地方。走進夜空與花海交織的秘境，找出最適合你此刻喘息、回血與重啟的避難所。",
 };
@@ -193,12 +117,6 @@ function getArtworkVariant(slug: string) {
   return "featured" as const;
 }
 
-function getAmbientTheme(slug: string): AmbientTheme {
-  if (slug.includes("christmas") || slug.includes("gift")) return "christmas";
-  if (slug.includes("grimoire")) return "grimoire";
-  return "sanctuary";
-}
-
 export default function QuizRunnerClient({
   initialQuiz,
 }: {
@@ -211,7 +129,6 @@ export default function QuizRunnerClient({
   const [answers, setAnswers] = useState<string[]>([]);
   const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [showMotes, setShowMotes] = useState(false);
 
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -222,22 +139,12 @@ export default function QuizRunnerClient({
 
   const isFinished = hasStarted && answers.length >= initialQuiz.questions.length;
   const currentQuestion = initialQuiz.questions[stepIndex];
-
-  let computedResult = null;
-  if (isFinished) {
-    if (initialQuiz.slug === "christmas-magic-gift") {
-      computedResult =
-        initialQuiz.results[resolveChristmasMagicGiftKey(initialQuiz, answers)] ??
-        calculateQuizResult(initialQuiz, answers);
-    } else if (initialQuiz.slug === "forbidden-grimoire") {
-      computedResult =
-        initialQuiz.results[resolveSoulAlchemyKey(initialQuiz, answers)] ??
-        calculateQuizResult(initialQuiz, answers);
-    } else {
-      computedResult = calculateQuizResult(initialQuiz, answers);
-    }
-  }
-
+  const computedResult = isFinished
+    ? initialQuiz.slug === "christmas-magic-gift"
+      ? initialQuiz.results[resolveChristmasMagicGiftKey(initialQuiz, answers)] ??
+        calculateQuizResult(initialQuiz, answers)
+      : calculateQuizResult(initialQuiz, answers)
+    : null;
   const computedResultKey = computedResult?.key ?? "";
 
   const introText =
@@ -250,43 +157,8 @@ export default function QuizRunnerClient({
       if (transitionTimerRef.current) {
         window.clearTimeout(transitionTimerRef.current);
       }
-      stopAmbientSoundscape();
     };
   }, []);
-
-  useEffect(() => {
-    const theme = getAmbientTheme(initialQuiz.slug);
-
-    if (!soundEnabled) {
-      stopAmbientSoundscape();
-      return;
-    }
-
-    startAmbientSoundscape(true, theme).then((ok) => {
-      if (ok) setAudioUnlocked(true);
-    });
-
-    const handleFirstInteraction = async () => {
-      if (!soundEnabledRef.current) return;
-      const unlocked = await unlockSanctuaryAudio();
-      if (unlocked) {
-        setAudioUnlocked(true);
-        await startAmbientSoundscape(true, theme);
-      }
-    };
-
-    window.addEventListener("touchstart", handleFirstInteraction, { passive: true });
-    window.addEventListener("pointerdown", handleFirstInteraction, { passive: true });
-    window.addEventListener("click", handleFirstInteraction, { passive: true });
-    window.addEventListener("keydown", handleFirstInteraction, { passive: true });
-
-    return () => {
-      window.removeEventListener("touchstart", handleFirstInteraction);
-      window.removeEventListener("pointerdown", handleFirstInteraction);
-      window.removeEventListener("click", handleFirstInteraction);
-      window.removeEventListener("keydown", handleFirstInteraction);
-    };
-  }, [soundEnabled, initialQuiz.slug]);
 
   useEffect(() => {
     if (!isFirebaseConfigured) return;
@@ -321,26 +193,9 @@ export default function QuizRunnerClient({
     return () => window.clearTimeout(moteTimer);
   }, [isFinished, initialQuiz.slug, computedResultKey]);
 
-  const handleToggleSound = async () => {
-    const next = !soundEnabled;
-    setSoundEnabled(next);
-    if (next) {
-      const unlocked = await unlockSanctuaryAudio();
-      if (unlocked || isSanctuaryAudioRunning()) {
-        setAudioUnlocked(true);
-        await startAmbientSoundscape(true, getAmbientTheme(initialQuiz.slug));
-      }
-    } else {
-      stopAmbientSoundscape();
-    }
-  };
-
-  const handleStartQuiz = async () => {
+  const handleStartQuiz = () => {
     if (coverExiting) return;
-    const unlocked = await unlockSanctuaryAudio();
-    if (unlocked) setAudioUnlocked(true);
     playStartChime(soundEnabled);
-    await startAmbientSoundscape(soundEnabled, getAmbientTheme(initialQuiz.slug));
     quizAnalytics.startQuiz(initialQuiz.slug, initialQuiz.category);
     setCoverExiting(true);
 
@@ -428,9 +283,9 @@ export default function QuizRunnerClient({
           <button
             type="button"
             className={`sound-toggle-btn ${soundEnabled ? "" : "is-muted"}`}
-            aria-label={soundEnabled ? "關閉環境音與互動微音效" : "開啟環境音與互動微音效"}
-            title={soundEnabled ? "環境音與微音效已開啟" : "音效已靜音"}
-            onClick={handleToggleSound}
+            aria-label={soundEnabled ? "關閉互動微音效" : "開啟互動微音效"}
+            title={soundEnabled ? "微音效已開啟" : "微音效已靜音"}
+            onClick={() => setSoundEnabled((prev) => !prev)}
           >
             {soundEnabled ? "♪" : "✕"}
           </button>
@@ -517,19 +372,6 @@ export default function QuizRunnerClient({
             >
               推開秘境，開始占卜 ✦
             </button>
-
-            {soundEnabled && !audioUnlocked && (
-              <div
-                style={{
-                  marginTop: 10,
-                  fontSize: 12,
-                  color: "var(--ink-muted)",
-                  opacity: 0.85,
-                }}
-              >
-                ♪ 輕觸畫面任意處即可喚醒秘境環境音效（請確認手機未開啟靜音鍵）
-              </div>
-            )}
           </div>
         </section>
       )}
