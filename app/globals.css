@@ -33,7 +33,7 @@ body {
   font-family: var(--font-im-fell), "IM Fell English", serif;
 }
 
-/* 夜空秘境花海與蔓藤星框背景（桌機版） */
+/* 天文台背景（桌機版） */
 .cloudinary-sanctuary-bg {
   position: fixed;
   inset: 0;
@@ -41,7 +41,7 @@ body {
   pointer-events: none;
   background-image:
     radial-gradient(circle at 50% 18%, rgba(7, 11, 22, 0.14) 0%, rgba(7, 11, 22, 0.56) 100%),
-    url("https://res.cloudinary.com/vzwvoik9/image/upload/v1797050051/image.webp");
+    url("/images/image.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -52,7 +52,7 @@ body {
   .cloudinary-sanctuary-bg {
     background-image:
       linear-gradient(180deg, rgba(7, 11, 22, 0.18) 0%, rgba(7, 11, 22, 0.58) 100%),
-      url("https://res.cloudinary.com/vzwvoik9/image/upload/v1797051153/image_1.webp");
+      url("/images/image phone.webp");
     background-size: cover;
     background-position: center top;
   }

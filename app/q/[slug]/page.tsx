@@ -1,83 +1,71 @@
-import React from "react";
 import type { Metadata } from "next";
-import { doc, getDoc } from "firebase/firestore";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
+import { notFound } from "next/navigation";
 import { DEFAULT_QUIZZES } from "@/lib/quiz-engine";
-import { QuizDoc } from "@/types/quiz";
 import QuizRunnerClient from "./QuizRunnerClient";
 
-async function getQuizBySlug(slug: string): Promise<QuizDoc | null> {
-  const fallback =
-    DEFAULT_QUIZZES.find((q) => q.slug === slug) || null;
+const OG_IMAGE_BY_SLUG: Record<string, string> = {
+  "christmas-magic-gift": "/og-soul-divination-1200x630.jpg",
+  "forbidden-grimoire": "/og-magic-grimoire-1200x630.jpg",
+  "soul-sanctuary": "/og-soul-recharge-1200x630.jpg",
+};
 
-  if (!isFirebaseConfigured) return fallback;
-
-  try {
-    const snap = await getDoc(doc(db, "quizzes", slug));
-    if (snap.exists()) {
-      return snap.data() as QuizDoc;
-    }
-  } catch {
-    // 發生網路或權限錯誤時退回預設資料
-  }
-  return fallback;
-}
+type PageProps = {
+  params: Promise<{ slug: string }>;
+};
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+}: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const quiz = await getQuizBySlug(slug);
+  const quiz = DEFAULT_QUIZZES.find((q) => q.slug === slug);
 
   if (!quiz) {
     return {
-      title: "找不到這份卷軸｜靈魂占卜室",
+      title: "找不到此卷軸",
     };
   }
 
-  const title = `${quiz.title}｜靈魂占卜室`;
-  const description = `${quiz.subtitle}（預計 ${quiz.estimatedMinutes} 分鐘）`;
+  const ogImage =
+    OG_IMAGE_BY_SLUG[slug] || "/og-soul-divination-1200x630.jpg";
+  const canonicalPath = `/q/${slug}`;
 
   return {
-    title,
-    description,
+    title: quiz.title,
+    description: quiz.subtitle,
+    alternates: {
+      canonical: canonicalPath,
+    },
     openGraph: {
-      title,
-      description,
       type: "website",
-      images: quiz.coverImage ? [{ url: quiz.coverImage }] : [],
+      locale: "zh_TW",
+      url: canonicalPath,
+      siteName: "靈魂占卜室",
+      title: `${quiz.title}｜靈魂占卜室`,
+      description: quiz.subtitle,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: quiz.title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
-      title,
-      description,
-      images: quiz.coverImage ? [quiz.coverImage] : [],
+      title: `${quiz.title}｜靈魂占卜室`,
+      description: quiz.subtitle,
+      images: [ogImage],
     },
   };
 }
 
-export default async function QuizPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function QuizPage({ params }: PageProps) {
   const { slug } = await params;
-  const quiz = await getQuizBySlug(slug);
+  const quiz = DEFAULT_QUIZZES.find((q) => q.slug === slug);
 
   if (!quiz) {
-    return (
-      <main className="parchment-panel" style={{ textAlign: "center", marginTop: 40 }}>
-        <h2>這份羊皮卷軸尚未現身</h2>
-        <p style={{ color: "var(--ink-muted)" }}>
-          連結可能已失效或尚未公開，回到藏書閣看看其他占卜吧。
-        </p>
-        <a href="/" className="btn-wax">
-          返回靈魂占卜室首頁
-        </a>
-      </main>
-    );
+    notFound();
   }
 
   return <QuizRunnerClient initialQuiz={quiz} />;

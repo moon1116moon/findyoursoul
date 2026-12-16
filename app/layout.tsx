@@ -1,27 +1,44 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Noto_Serif_TC, IM_Fell_English } from "next/font/google";
-import { GA_ID } from "@/lib/analytics";
 import "./globals.css";
 
-const notoSerif = Noto_Serif_TC({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
-  variable: "--font-noto-serif",
-  display: "swap",
-});
-
-const imFell = IM_Fell_English({
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-  variable: "--font-im-fell",
-  display: "swap",
-});
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-26X3E7LH0H";
 
 export const metadata: Metadata = {
-  title: "靈魂占卜室｜魔法羊皮書卷心理測驗",
-  description: "翻開羊皮紙卷，走進夜空與神秘花海交織的秘境，探索你的靈魂氣味與性格密碼。",
+  metadataBase: new URL("https://findyoursoultw.com"),
+  title: {
+    default: "靈魂占卜室｜魔法羊皮書卷心理測驗",
+    template: "%s｜靈魂占卜室",
+  },
+  description:
+    "推開魔法羊皮書卷，在星夜秘境中探索你的靈魂特質與專屬處方箋，收藏你的命定占卜圖卡。",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "zh_TW",
+    url: "/",
+    siteName: "靈魂占卜室",
+    title: "靈魂占卜室｜魔法羊皮書卷心理測驗",
+    description:
+      "推開魔法羊皮書卷，在星夜秘境中探索你的靈魂特質與專屬處方箋，收藏你的命定占卜圖卡。",
+    images: [
+      {
+        url: "/og-soul-divination-1200x630.jpg",
+        width: 1200,
+        height: 630,
+        alt: "靈魂占卜室｜魔法羊皮書卷心理測驗",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "靈魂占卜室｜魔法羊皮書卷心理測驗",
+    description:
+      "推開魔法羊皮書卷，在星夜秘境中探索你的靈魂特質與專屬處方箋，收藏你的命定占卜圖卡。",
+    images: ["/og-soul-divination-1200x630.jpg"],
+  },
 };
 
 export default function RootLayout({
@@ -30,11 +47,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-Hant" className={`${notoSerif.variable} ${imFell.variable}`}>
+    <html lang="zh-Hant-TW">
       <body>
         <div className="cloudinary-sanctuary-bg" aria-hidden="true" />
         <div className="page-shell">{children}</div>
-        {GA_ID ? (
+        {GA_ID && (
           <>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
@@ -44,13 +61,14 @@ export default function RootLayout({
               {`
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
-                window.gtag = gtag;
                 gtag('js', new Date());
-                gtag('config', '${GA_ID}');
+                gtag('config', '${GA_ID}', {
+                  page_path: window.location.pathname,
+                });
               `}
             </Script>
           </>
-        ) : null}
+        )}
       </body>
     </html>
   );
