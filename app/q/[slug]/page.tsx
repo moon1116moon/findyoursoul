@@ -4,8 +4,8 @@ import { DEFAULT_QUIZZES } from "@/lib/quiz-engine";
 import QuizRunnerClient from "./QuizRunnerClient";
 
 const OG_IMAGE_BY_SLUG: Record<string, string> = {
-  "christmas-magic-gift": "/og-soul-divination-1200x630.jpg",
-  "forbidden-grimoire": "/og-magic-grimoire-1200x630.jpeg",
+  "christmas-magic-gift": "/og-soul-divination-1200x630.jpeg",
+  "forbidden-grimoire": "/og-magic-grimoire-1200x630.jpg",
   "soul-sanctuary": "/og-soul-recharge-1200x630.jpeg",
 };
 
