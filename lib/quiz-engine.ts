@@ -342,7 +342,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
     subtitle: "走進午夜煉金工坊，萃取出連熟人都未必看穿的雙層靈魂配方",
     category: "性格解碼",
     estimatedMinutes: 3,
-    coverImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797412182/Gemini_Generated_Image_16bef9b025cc11f2.jpg",
+    coverImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797412405/Gemini_Generated_Image_16bef9b025cc11f2.jpg",
     isFeatured: true,
     status: "published",
     createdAt: 1765468800000,
