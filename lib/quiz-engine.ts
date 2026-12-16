@@ -562,7 +562,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "cedar_amber",
         title: "冰霜雪松與暖琥珀凝露",
         subtitle: "給上層冷冽理智、瓶底卻凝結著一顆溫熱軟心的秩序派",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413452/%E5%86%B0%E9%9C%9C%E9%9B%AA%E6%9D%BE%E8%88%87%E6%9A%96%E7%90%A5%E7%8F%80%E5%87%9D%E9%9C%B2.png",
         keywords: ["外冷內熱", "嘴硬心軟", "隱形靠山", "細節控"],
         innerEssence:
           "你習慣用邏輯與條理替自己築起一層清冷的「冰霜雪松」保護色，遇到混亂總能第一個冷靜拆解。但其實你的瓶底沉澱著極度濃郁的「暖琥珀」——你比誰都重感情，只是不習慣把脆弱攤在陽光下，總是默默用行動護著在乎的人。",
@@ -577,7 +577,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "champagne_moon",
         title: "氣泡香檳與靜謐月光水",
         subtitle: "給白天在人群裡冒泡發光、深夜秒變靜音模式的反差派",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413452/%E6%B0%A3%E6%B3%A1%E9%A6%99%E6%AA%B3%E8%88%87%E9%9D%9C%E8%AC%90%E6%9C%88%E5%85%89%E6%B0%B4.png",
         keywords: ["社交變色龍", "深夜斷電", "氣氛擔當", "高敏共鳴"],
         innerEssence:
           "你擁有極高的情緒雷達，在社交場合就像一杯輕快跳動的「氣泡香檳」，總能精準接住每個人的梗、不讓任何人感到尷尬。但這份體貼其實很耗電，一旦回到獨處房間，你就會立刻沉澱成一池安靜的「月光水」，連訊息都懶得回。",
@@ -592,7 +592,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "stardust_mint",
         title: "跳跳糖與星塵薄荷酊劑",
         subtitle: "給看似不按牌理出牌、瓶底卻守著固執原則的自由派",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413455/%E8%B7%B3%E8%B7%B3%E7%B3%96%E8%88%87%E6%98%9F%E5%A1%B5%E8%96%84%E8%8D%B7%E9%85%8A%E5%8A%91.png",
         keywords: ["腦洞探險家", "外柔內剛", "原則底線", "直覺導航"],
         innerEssence:
           "你討厭一成不變的死板框架，腦袋裡隨時像灑了「跳跳糖與薄荷」般冒出各種奇思妙想，對許多小事都能笑笑帶過。然而在看似隨性灑脫的表面下，你的瓶底凝結著一顆堅硬的星辰——對真誠與自由有著極高標準，一旦踩到底線誰也留不住你。",
@@ -607,7 +607,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "peach_obsidian",
         title: "白桃蜜露與黑曜石結界液",
         subtitle: "給表面溫柔好親近、內心卻設下隱形防護罩的共感者",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413461/%E7%99%BD%E6%A1%83%E8%9C%9C%E9%9C%B2%E8%88%87%E9%BB%91%E6%9B%9C%E7%9F%B3%E7%B5%90%E7%95%8C%E6%B6%B2.png",
         keywords: ["溫柔結界", "超級樹洞", "慢熟防備", "細膩共感"],
         innerEssence:
           "你給人的第一印象像清甜的「白桃蜜露」，溫柔、真誠、總能第一時間察覺別人的低落。正因為太容易吸收外界情緒，你在瓶底放了一顆「黑曜石」替自己築起隱形結界——對誰都很友善，卻只讓極少數真正同頻的靈魂走進心房。",
@@ -622,7 +622,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "earl_grey_rose",
         title: "冷萃伯爵茶與乾燥玫瑰露",
         subtitle: "給理智線永遠在線、卻偷偷收藏每一份心動的浪漫怪癖派",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413461/%E5%86%B7%E8%90%83%E4%BC%AF%E7%88%B5%E8%8C%B6%E8%88%87%E4%B9%BE%E7%87%A5%E7%8E%AB%E7%91%B0%E9%9C%B2.png",
         keywords: ["理智浪漫", "儀式感控", "默默記小事", "高冷反差"],
         innerEssence:
           "你處理正事時像一杯清醒微苦的「冷萃伯爵茶」，邏輯清晰、看透局勢卻不輕易說破；但在沒人注意的瓶底，你其實浸泡著「乾燥玫瑰露」——會留著看過的電影票根、記得朋友半年前提過的喜好，把深沉的浪漫藏在不動聲色的細節裡。",
@@ -637,7 +637,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "sparkling_ginkgo",
         title: "無色氣泡水與銀杏葉萃取",
         subtitle: "給嘴上說著「隨便都好」、腦內早已演完三套劇本的軍師派",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413463/%E7%84%A1%E8%89%B2%E6%B0%A3%E6%B3%A1%E6%B0%B4%E8%88%87%E9%8A%80%E6%9D%8F%E8%91%89%E8%90%83%E5%8F%96.png",
         keywords: ["佛系細節控", "隱形軍師", "反差幽默", "冷靜旁觀"],
         innerEssence:
           "你在團體裡看起來像一杯透明無害的「無色氣泡水」，隨和、不愛強出頭、對許多規矩一笑了之；但瓶底的「銀杏葉萃取」其實正高速運轉，你早已把全場邏輯與最壞的備案拆解完畢，只是習慣用輕鬆幽默的方式化解緊張，不想讓別人有壓力。",
@@ -652,7 +652,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "caramel_chamomile",
         title: "焦糖海鹽與洋甘菊安神劑",
         subtitle: "給白天把甜美與穩定分給大家、半夜三點卻在內耗的守燈人",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413463/%E7%84%A6%E7%B3%96%E6%B5%B7%E9%B9%BD%E8%88%87%E6%B4%8B%E7%94%98%E8%8F%8A%E5%AE%89%E7%A5%9E%E5%8A%91.png",
         keywords: ["暖心內耗者", "深夜劇場", "嘴硬堅強", "細節記憶庫"],
         innerEssence:
           "你有一種不想讓身邊的人擔心的體貼，白天總是像「焦糖海鹽」般溫暖又靠譜，把最好的狀態與安全感分給大家。但一到夜深人靜，白天來不及消化的對話細節與腦內小劇場就會悄悄浮現，需要瓶底的「洋甘菊」替你慢慢安撫反芻的思緒。",
@@ -667,7 +667,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "iridescent_elixir",
         title: "會隨光線變色的彩虹萬用靈藥",
         subtitle: "給連煉金術都無法單一定義、自帶多重視角的神秘變色龍",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797413472/%E6%9C%83%E9%9A%A8%E5%85%89%E7%B7%9A%E8%AE%8A%E8%89%B2%E7%9A%84%E5%BD%A9%E8%99%B9%E8%90%AC%E7%94%A8%E9%9D%88%E8%97%A5.png",
         keywords: ["隱藏結局", "無法被定義", "多面靈魂", "當下玩家"],
         innerEssence:
           "你沒有被單一的性格標籤或過去的包袱框住，該理智時能冷靜拆解問題、該熱鬧時能接住全場、獨處時又能把日子過得很有味道。這瓶會隨光線折射出不同色彩的隱藏魔藥，代表你的靈魂擁有極高的自由度與當下感知力。",
