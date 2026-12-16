@@ -340,7 +340,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
     slug: "forbidden-grimoire",
     title: "靈魂煉金術：調配你的表裡反差魔藥",
     subtitle: "走進午夜煉金工坊，萃取出連熟人都未必看穿的雙層靈魂配方",
-    category: "人格煉金",
+    category: "性格解碼",
     estimatedMinutes: 3,
     coverImage: "",
     isFeatured: true,
