@@ -877,7 +877,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "firefly_treehouse",
         title: "螢火蟲夜花樹屋",
         subtitle: "給把溫柔分給世界、關上門只想徹底斷線的靜謐守護者",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797499531/%E8%9E%A2%E7%81%AB%E8%9F%B2%E5%A4%9C%E8%8A%B1%E6%A8%B9%E5%B1%8B.png",
         keywords: ["深度獨處", "靜音回血", "高敏保護", "夜光結界"],
         innerEssence:
           "你的充電方式極度純粹，只要外界的聲音稍微太吵，你的靈魂就會自動升起吊橋、退回高處的樹屋裡。你不是討厭人類，而是太習慣照顧別人的感受，所以需要一段完全不被要求回應的真空時光，才能把耗散的能量一格一格補回來。",
@@ -892,7 +892,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "midnight_teahouse",
         title: "午夜暖燈喫茶屋",
         subtitle: "給討厭勉強應酬、卻渴望一杯熱飲與低壓陪伴的暖光旅人",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797499531/%E5%8D%88%E5%A4%9C%E6%9A%96%E7%87%88%E5%96%AB%E8%8C%B6%E5%B1%8B.png",
         keywords: ["溫暖陪伴", "低壓社交", "微光治癒", "慢聊時刻"],
         innerEssence:
           "你耗電的原因從來不是「跟人相處」，而是「演好一個合群的角色」。在充滿寒暄與客套的場合待久了，你的內心會像失溫的手心；只有走進沒有壓力、暖燈微亮、能安靜喝口熱茶的喫茶屋，你的靈魂才能真正卸下盔甲。",
@@ -907,7 +907,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "starlit_cliff",
         title: "星海懸崖觀星台",
         subtitle: "給思緒一卡關就想吹風、需要遼闊視野重啟的自由靈魂",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797499530/%E6%98%9F%E6%B5%B7%E6%87%B8%E5%B4%96%E8%A7%80%E6%98%9F%E5%8F%B0.png",
         keywords: ["轉換視角", "吹風放空", "遼闊呼吸", "重啟能量"],
         innerEssence:
           "當你感到疲憊或煩躁時，待在狹窄重複的環境裡只會讓腦袋裡的小劇場越演越烈。你需要的是「拉高視角」——走上能看見整片星海的懸崖，讓夜風吹散瑣碎的執著，一旦眼界開闊了，原本卡住的結也就自然鬆開了。",
@@ -922,7 +922,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "moss_courtyard",
         title: "苔蘚秘境玻璃屋",
         subtitle: "給被快節奏榨乾、渴望用五感與慢步調回溫的生活詩人",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797499531/%E8%8B%94%E8%98%9A%E7%A7%98%E5%A2%83%E7%8E%BB%E7%92%83%E5%B1%8B.png",
         keywords: ["慢活療癒", "自然呼吸", "五感回溫", "溫和步調"],
         innerEssence:
           "你對環境的氛圍與時間的流速異常敏銳，當日子被行程表切得太碎、過得太機械化時，你的靈魂會立刻提出抗議。你不需要轟轟烈烈的狂歡，只需要一座被綠意與細雨包圍的玻璃屋，把生活重新調回有香氣、有溫度的慢拍子。",
@@ -937,7 +937,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "cloud_greenhouse",
         title: "浮在雲海上的玻璃溫室",
         subtitle: "給同時需要極致安靜與生活儀式感的雙重回血派",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797499531/%E6%B5%AE%E5%9C%A8%E9%9B%B2%E6%B5%B7%E4%B8%8A%E7%9A%84%E7%8E%BB%E7%92%83%E6%BA%AB%E5%AE%A4.png",
         keywords: ["融合秘境", "雲端獨處", "感官慢活", "雙倍療癒"],
         innerEssence:
           "你的靈魂需要比別人更高一層的保護色與美感——既像「樹屋」一樣渴望不被打擾的獨處，又像「玻璃屋」一樣在乎光線、香氣與空間的質感。只有飄浮在雲海之上的這座玻璃溫室，能同時容納你的安靜與細膩。",
@@ -952,7 +952,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         key: "timeless_lighthouse",
         title: "藏在時間之外的無名燈塔",
         subtitle: "給能自由切換頻道、在喧囂與孤寂之間都游刃有餘的隱藏旅人",
-        resultImage: "",
+        resultImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797499531/%E8%97%8F%E5%9C%A8%E6%99%82%E9%96%93%E4%B9%8B%E5%A4%96%E7%9A%84%E7%84%A1%E5%90%8D%E7%87%88%E5%A1%94.png",
         keywords: ["隱藏結局", "自由切換", "內外平衡", "自帶座標"],
         innerEssence:
           "你的四種充電維度達到了罕見的平衡：需要獨處時能安靜紮根，想見人時能溫暖陪伴，卡關時懂得抽離視角，忙碌中也能保留生活步調。這座時間之外的無名燈塔代表你本身就是自己的座標，不管身在何處都能找到回血的方法。",
