@@ -19,7 +19,49 @@ const CHRISTMAS_BASE_KEYS: ChristmasBaseKey[] = [
   "silver_key",
   "nocturne_bloom",
 ];
+export type SanctuaryBaseKey =
+  | "firefly_treehouse"
+  | "midnight_teahouse"
+  | "starlit_cliff"
+  | "moss_courtyard";
 
+export type SanctuaryResultKey =
+  | SanctuaryBaseKey
+  | "cloud_greenhouse"
+  | "timeless_lighthouse";
+
+const SANCTUARY_BASE_KEYS: SanctuaryBaseKey[] = [
+  "firefly_treehouse",
+  "midnight_teahouse",
+  "starlit_cliff",
+  "moss_courtyard",
+];
+
+export function resolveSoulSanctuaryResult(
+  scores: Partial<Record<SanctuaryBaseKey, number>>
+): SanctuaryResultKey {
+  const ranked = SANCTUARY_BASE_KEYS.map((key) => ({
+    key,
+    score: scores[key] ?? 0,
+  })).sort((a, b) => b.score - a.score);
+
+  const highest = ranked[0];
+  const second = ranked[1];
+  const lowest = ranked[ranked.length - 1];
+
+  if (highest.score - lowest.score <= 2) {
+    return "timeless_lighthouse";
+  }
+
+  if (highest.score - second.score <= 2) {
+    const pair = [highest.key, second.key].sort().join("+");
+    if (pair === "firefly_treehouse+moss_courtyard") {
+      return "cloud_greenhouse";
+    }
+  }
+
+  return highest.key;
+}
 /**
  * 依四個基底維度的累計分數，判定午夜聖誕秘境的最終結果 key（共 8 款）
  * 1. 隱藏款：四維度最高與最低差距 <= 2
@@ -944,6 +986,18 @@ export function calculateQuizResult(
     for (const [resultKey, pts] of Object.entries(picked.scores || {})) {
       tally[resultKey] = (tally[resultKey] || 0) + pts;
     }
+  }
+
+  // 午夜聖誕秘境：8 結果判定
+  if (quiz.slug === "christmas-magic-gift") {
+    const key = resolveChristmasMagicGiftResult(tally);
+    if (quiz.results[key]) return quiz.results[key];
+  }
+
+  // 靈魂能量充電站：6 結果判定
+  if (quiz.slug === "soul-sanctuary") {
+    const key = resolveSoulSanctuaryResult(tally);
+    if (quiz.results[key]) return quiz.results[key];
   }
 
   const resultEntries = Object.values(quiz.results || {});
