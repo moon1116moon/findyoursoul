@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { QuizDoc, QuizResultItem } from "@/types/quiz";
+import { quizAnalytics } from "@/lib/analytics";
 
 export const STARRY_RESULT_BG_URL =
   "https://res.cloudinary.com/vzwvoik9/image/upload/v1797055786/%E9%9D%88%E9%AD%82%E5%8D%A0%E5%8D%9C%E5%AE%A4%E6%98%9F%E5%A4%9C%E7%A7%98%E5%A2%83.png";
@@ -348,6 +349,7 @@ export default function ResultShareCard({
         a.href = url;
         a.download = `${quiz.slug}-${result.key || "result"}.png`;
         a.click();
+        quizAnalytics.shareResult(quiz.slug, result.key, "download");
         setTimeout(() => URL.revokeObjectURL(url), 1500);
       }, "image/png");
     } catch {
