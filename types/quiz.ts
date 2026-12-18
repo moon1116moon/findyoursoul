@@ -1,7 +1,6 @@
 export type QuizCategory =
   | "全部卷軸"
   | "熱門占卜"
-  | "靈魂氣味"
   | "性格解碼"
   | "品牌特展";
 

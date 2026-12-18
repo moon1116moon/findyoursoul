@@ -4,6 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { doc, increment, updateDoc } from "firebase/firestore";
 import { quizAnalytics } from "@/lib/analytics";
+import {
+  CHRISTMAS_ROLE_QUIZ_SKELETON,
+  resolveChristmasRoleResult,
+} from "@/lib/christmas-role-quiz";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { calculateQuizResult } from "@/lib/quiz-engine";
 import {
@@ -95,6 +99,8 @@ const DEFAULT_INTROS: Record<string, string> = {
     "秘境書架深處放著一本只對有緣人顯影的禁書，一面寫著眾人眼中的你，另一面藏著熟人才能讀懂的反差篇章。翻開書頁，看看你的表裡之間有著怎樣的靈魂設定。",
   "soul-sanctuary":
     "當喧囂與待辦事項把能量一點一滴抽乾，你的靈魂其實早有想去棲息的地方。走進夜空與花海交織的秘境，找出最適合你此刻喘息、回血與重啟的避難所。",
+  "christmas-role-flash":
+    "五題輕量籤詩，從裝飾、氣味、燈光、餐桌到拆禮物的第一秒，找出你在平安夜最真實的角色。",
 };
 
 const REVEAL_MOTES = [
@@ -143,6 +149,18 @@ export default function QuizRunnerClient({
     ? initialQuiz.slug === "christmas-magic-gift"
       ? initialQuiz.results[resolveChristmasMagicGiftKey(initialQuiz, answers)] ??
         calculateQuizResult(initialQuiz, answers)
+      : initialQuiz.slug === "christmas-role-flash"
+      ? (() => {
+          const questions = initialQuiz.questions?.length
+            ? initialQuiz.questions
+            : CHRISTMAS_ROLE_QUIZ_SKELETON.questions;
+          const resultMap =
+            initialQuiz.results && Object.keys(initialQuiz.results).length > 0
+              ? initialQuiz.results
+              : CHRISTMAS_ROLE_QUIZ_SKELETON.results;
+          const { roleKey } = resolveChristmasRoleResult(questions, answers);
+          return resultMap[roleKey] ?? calculateQuizResult(initialQuiz, answers);
+        })()
       : calculateQuizResult(initialQuiz, answers)
     : null;
   const computedResultKey = computedResult?.key ?? "";

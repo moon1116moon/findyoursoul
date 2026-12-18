@@ -1,4 +1,8 @@
 import { QuizDoc, QuizResultItem } from "@/types/quiz";
+import {
+  CHRISTMAS_ROLE_QUIZ_SKELETON,
+  resolveChristmasRoleResult,
+} from "@/lib/christmas-role-quiz";
 
 export type ChristmasBaseKey =
   | "starlight_box"
@@ -19,6 +23,7 @@ const CHRISTMAS_BASE_KEYS: ChristmasBaseKey[] = [
   "silver_key",
   "nocturne_bloom",
 ];
+
 export type SanctuaryBaseKey =
   | "firefly_treehouse"
   | "midnight_teahouse"
@@ -62,6 +67,7 @@ export function resolveSoulSanctuaryResult(
 
   return highest.key;
 }
+
 /**
  * 依四個基底維度的累計分數，判定午夜聖誕秘境的最終結果 key（共 8 款）
  * 1. 隱藏款：四維度最高與最低差距 <= 2
@@ -378,7 +384,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
       sponsorClicks: 0,
     },
   },
- {
+  {
     slug: "forbidden-grimoire",
     title: "靈魂煉金術：調配你的表裡反差魔藥",
     subtitle: "走進午夜煉金工坊，萃取出連熟人都未必看穿的雙層靈魂配方",
@@ -729,7 +735,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
       sponsorClicks: 0,
     },
   },
- {
+  {
     slug: "soul-sanctuary",
     title: "靈魂能量充電站：當你社交電量歸零時，需要哪座秘境避難所？",
     subtitle: "在夜空與花海交織的秘境裡，找出最適合你此刻喘息與回血的棲息地",
@@ -972,12 +978,41 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
       sponsorClicks: 0,
     },
   },
+  {
+    ...CHRISTMAS_ROLE_QUIZ_SKELETON,
+    category: "熱門占卜",
+    coverImage: "https://res.cloudinary.com/vzwvoik9/image/upload/v1797606278/%E8%81%96%E8%AA%95%E8%A7%92%E8%89%B2.jpg",
+    intro:
+      "五題輕量籤詩，從裝飾、氣味、燈光、餐桌到拆禮物的第一秒，找出你在平安夜最真實的角色。",
+    isFeatured: false,
+    status: "published",
+    createdAt: 1766073600000,
+    stats: {
+      views: 0,
+      completions: 0,
+      sharesThreads: 0,
+      sharesDownload: 0,
+      sponsorClicks: 0,
+    },
+  },
 ];
 
 export function calculateQuizResult(
   quiz: QuizDoc,
   selectedOptionIds: string[]
 ): QuizResultItem {
+  if (quiz.slug === "christmas-role-flash") {
+    const questions = quiz.questions?.length
+      ? quiz.questions
+      : CHRISTMAS_ROLE_QUIZ_SKELETON.questions;
+    const resultMap =
+      quiz.results && Object.keys(quiz.results).length > 0
+        ? quiz.results
+        : CHRISTMAS_ROLE_QUIZ_SKELETON.results;
+    const { roleKey } = resolveChristmasRoleResult(questions, selectedOptionIds);
+    if (resultMap[roleKey]) return resultMap[roleKey];
+  }
+
   const tally: Record<string, number> = {};
 
   for (const q of quiz.questions) {
