@@ -6,7 +6,6 @@ import { QuizCategory } from "@/types/quiz";
 export const QUIZ_CATEGORIES: QuizCategory[] = [
   "全部卷軸",
   "熱門占卜",
-  "靈魂氣味",
   "性格解碼",
   "品牌特展",
 ];
