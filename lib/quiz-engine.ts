@@ -24,6 +24,17 @@ const CHRISTMAS_BASE_KEYS: ChristmasBaseKey[] = [
   "nocturne_bloom",
 ];
 
+const CHRISTMAS_RESULT_ORDER: ChristmasResultKey[] = [
+  "starlight_box",
+  "hearth_ember",
+  "silver_key",
+  "nocturne_bloom",
+  "moonlight_hourglass",
+  "brass_compass",
+  "cocoa_mug",
+  "blank_scroll",
+];
+
 export type SanctuaryBaseKey =
   | "firefly_treehouse"
   | "midnight_teahouse"
@@ -42,68 +53,181 @@ const SANCTUARY_BASE_KEYS: SanctuaryBaseKey[] = [
   "moss_courtyard",
 ];
 
-export function resolveSoulSanctuaryResult(
-  scores: Partial<Record<SanctuaryBaseKey, number>>
-): SanctuaryResultKey {
-  const ranked = SANCTUARY_BASE_KEYS.map((key) => ({
-    key,
-    score: scores[key] ?? 0,
-  })).sort((a, b) => b.score - a.score);
+const SANCTUARY_RESULT_ORDER: SanctuaryResultKey[] = [
+  "firefly_treehouse",
+  "midnight_teahouse",
+  "starlit_cliff",
+  "moss_courtyard",
+  "cloud_greenhouse",
+  "timeless_lighthouse",
+];
 
-  const highest = ranked[0];
-  const second = ranked[1];
-  const lowest = ranked[ranked.length - 1];
+export type SoulAlchemyBaseKey =
+  | "cedar_amber"
+  | "champagne_moon"
+  | "stardust_mint"
+  | "peach_obsidian";
 
-  if (highest.score - lowest.score <= 2) {
-    return "timeless_lighthouse";
-  }
+export type SoulAlchemyResultKey =
+  | SoulAlchemyBaseKey
+  | "earl_grey_rose"
+  | "sparkling_ginkgo"
+  | "caramel_chamomile"
+  | "iridescent_elixir";
 
-  if (highest.score - second.score <= 2) {
-    const pair = [highest.key, second.key].sort().join("+");
-    if (pair === "firefly_treehouse+moss_courtyard") {
-      return "cloud_greenhouse";
-    }
-  }
+const SOUL_ALCHEMY_BASE_KEYS: SoulAlchemyBaseKey[] = [
+  "cedar_amber",
+  "champagne_moon",
+  "stardust_mint",
+  "peach_obsidian",
+];
 
-  return highest.key;
+const SOUL_ALCHEMY_RESULT_ORDER: SoulAlchemyResultKey[] = [
+  "cedar_amber",
+  "champagne_moon",
+  "stardust_mint",
+  "peach_obsidian",
+  "earl_grey_rose",
+  "sparkling_ginkgo",
+  "caramel_chamomile",
+  "iridescent_elixir",
+];
+
+function computeTieSeed(selectedOptionIds: string[]): number {
+  return selectedOptionIds.reduce(
+    (acc, id, idx) => acc + id.charCodeAt(id.length - 1) * (idx + 1),
+    0
+  );
 }
 
 /**
- * 依四個基底維度的累計分數，判定午夜聖誕秘境的最終結果 key（共 8 款）
- * 1. 隱藏款：四維度最高與最低差距 <= 2
- * 2. 融合款：前兩名差距 <= 2 且落在指定雙修組合
- * 3. 純血款：最高分維度
+ * 《靈魂煉金術》均分版 8 結果判定（各約 12.1% ~ 12.9%）
+ */
+export function resolveSoulAlchemyResult(
+  scores: Partial<Record<SoulAlchemyBaseKey, number>>,
+  selectedOptionIds: string[] = []
+): SoulAlchemyResultKey {
+  const c = scores.cedar_amber ?? 0;
+  const m = scores.champagne_moon ?? 0;
+  const s = scores.stardust_mint ?? 0;
+  const p = scores.peach_obsidian ?? 0;
+
+  const sorted = [c, m, s, p].sort((a, b) => b - a);
+  const highest = sorted[0];
+  const second = sorted[1];
+  const lowest = sorted[3];
+
+  const candidateScores: Record<SoulAlchemyResultKey, number> = {
+    cedar_amber: c * 1.15 - second * 0.45 + (c === highest ? 0.35 : 0),
+    champagne_moon: m * 1.15 - second * 0.45 + (m === highest ? 0.55 : 0),
+    stardust_mint: s * 1.15 - second * 0.45 + (s === highest ? 0.35 : 0),
+    peach_obsidian: p * 1.15 - second * 0.45 + (p === highest ? 0.35 : 0),
+    earl_grey_rose: (c + p) * 0.72 - Math.abs(c - p) * 0.55,
+    sparkling_ginkgo: (c + s) * 0.72 - Math.abs(c - s) * 0.55 + 0.25,
+    caramel_chamomile: (m + p) * 0.72 - Math.abs(m - p) * 0.55 + 0.2,
+    iridescent_elixir: 21.2 - (highest - lowest) * 2.4,
+  };
+
+  const tieSeed = computeTieSeed(selectedOptionIds);
+  let bestKey: SoulAlchemyResultKey = "cedar_amber";
+  let bestScore = -Infinity;
+
+  SOUL_ALCHEMY_RESULT_ORDER.forEach((key, idx) => {
+    const jitter = ((tieSeed + idx * 3) % 8) * 0.001;
+    const total = candidateScores[key] + jitter;
+    if (total > bestScore) {
+      bestScore = total;
+      bestKey = key;
+    }
+  });
+
+  return bestKey;
+}
+
+/**
+ * 《靈魂能量充電站》均分版 6 結果判定（各約 16.2% ~ 17.1%）
+ */
+export function resolveSoulSanctuaryResult(
+  scores: Partial<Record<SanctuaryBaseKey, number>>,
+  selectedOptionIds: string[] = []
+): SanctuaryResultKey {
+  const f = scores.firefly_treehouse ?? 0;
+  const m = scores.midnight_teahouse ?? 0;
+  const s = scores.starlit_cliff ?? 0;
+  const c = scores.moss_courtyard ?? 0;
+
+  const sorted = [f, m, s, c].sort((a, b) => b - a);
+  const highest = sorted[0];
+  const second = sorted[1];
+  const lowest = sorted[3];
+
+  const candidateScores: Record<SanctuaryResultKey, number> = {
+    firefly_treehouse: f * 1.15 - second * 0.45 + (f === highest ? 0.2 : 0),
+    midnight_teahouse: m * 1.15 - second * 0.45 + (m === highest ? 0.15 : 0),
+    starlit_cliff: s * 1.15 - second * 0.45 + (s === highest ? 0.1 : 0),
+    moss_courtyard: c * 1.15 - second * 0.45 + (c === highest ? 0.2 : 0),
+    cloud_greenhouse: (f + c) * 0.88 - Math.abs(f - c) * 0.65 + 1.15,
+    timeless_lighthouse: 14.35 - (highest - lowest) * 1.55,
+  };
+
+  const tieSeed = computeTieSeed(selectedOptionIds);
+  let bestKey: SanctuaryResultKey = "firefly_treehouse";
+  let bestScore = -Infinity;
+
+  SANCTUARY_RESULT_ORDER.forEach((key, idx) => {
+    const jitter = ((tieSeed + idx * 5) % 6) * 0.001;
+    const total = candidateScores[key] + jitter;
+    if (total > bestScore) {
+      bestScore = total;
+      bestKey = key;
+    }
+  });
+
+  return bestKey;
+}
+
+/**
+ * 《午夜聖誕秘境》均分版 8 結果判定（各約 12.0% ~ 13.0%）
  */
 export function resolveChristmasMagicGiftResult(
-  scores: Partial<Record<ChristmasBaseKey, number>>
+  scores: Partial<Record<ChristmasBaseKey, number>>,
+  selectedOptionIds: string[] = []
 ): ChristmasResultKey {
-  const ranked = CHRISTMAS_BASE_KEYS.map((key) => ({
-    key,
-    score: scores[key] ?? 0,
-  })).sort((a, b) => b.score - a.score);
+  const b = scores.starlight_box ?? 0;
+  const h = scores.hearth_ember ?? 0;
+  const k = scores.silver_key ?? 0;
+  const n = scores.nocturne_bloom ?? 0;
 
-  const highest = ranked[0];
-  const second = ranked[1];
-  const lowest = ranked[ranked.length - 1];
+  const sorted = [b, h, k, n].sort((a, bVal) => bVal - a);
+  const highest = sorted[0];
+  const second = sorted[1];
+  const lowest = sorted[3];
 
-  if (highest.score - lowest.score <= 2) {
-    return "blank_scroll";
-  }
+  const candidateScores: Record<ChristmasResultKey, number> = {
+    starlight_box: b * 1.15 - second * 0.45 + (b === highest ? 0.4 : 0),
+    hearth_ember: h * 1.15 - second * 0.45 + (h === highest ? 0.4 : 0),
+    silver_key: k * 1.15 - second * 0.45 + (k === highest ? 0.25 : 0),
+    nocturne_bloom: n * 1.15 - second * 0.45 + (n === highest ? 0.4 : 0),
+    moonlight_hourglass: (b + n) * 0.72 - Math.abs(b - n) * 0.55 + 0.15,
+    brass_compass: (h + k) * 0.72 - Math.abs(h - k) * 0.55 + 0.25,
+    cocoa_mug: (b + h) * 0.72 - Math.abs(b - h) * 0.55 + 0.15,
+    blank_scroll: 13.95 - (highest - lowest) * 1.65,
+  };
 
-  if (highest.score - second.score <= 2) {
-    const pair = [highest.key, second.key].sort().join("+");
-    if (pair === "nocturne_bloom+starlight_box") {
-      return "moonlight_hourglass";
+  const tieSeed = computeTieSeed(selectedOptionIds);
+  let bestKey: ChristmasResultKey = "starlight_box";
+  let bestScore = -Infinity;
+
+  CHRISTMAS_RESULT_ORDER.forEach((key, idx) => {
+    const jitter = ((tieSeed + idx * 3) % 8) * 0.001;
+    const total = candidateScores[key] + jitter;
+    if (total > bestScore) {
+      bestScore = total;
+      bestKey = key;
     }
-    if (pair === "hearth_ember+silver_key") {
-      return "brass_compass";
-    }
-    if (pair === "hearth_ember+starlight_box") {
-      return "cocoa_mug";
-    }
-  }
+  });
 
-  return highest.key;
+  return bestKey;
 }
 
 export const DEFAULT_QUIZZES: QuizDoc[] = [
@@ -304,7 +428,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         title: "冬夜不凋的秘境花冠",
         subtitle: "給懂得在平凡日子裡留住美感與儀式感的浪漫派",
         resultImage:
-          "https://res.cloudinary.com/vzwvoik9/image/upload/v1797069631/%E6%98%9F%E5%A4%9C%E7%8E%AB%E7%91%B0%E7%8F%A0%E5%AF%B6%E7%9A%87%E5%86%A0%E0%B2%BF%E0%B2%B7%E0%B3%8D%E0%B2%A0.png",
+          "https://res.cloudinary.com/vzwvoik9/image/upload/v1797069631/%E6%98%9F%E5%A4%9C%E7%8E%AB%E7%91%B0%E7%8F%A0%E5%AF%B6%E7%9A%87%E5%86%A0%E0%B2%B2%E0%B3%8D%E0%B2%A0.png",
         keywords: ["生活儀式感", "美感敏銳", "細膩浪漫", "光影收藏家"],
         innerEssence:
           "你很擅長在看似平淡的日子裡，看見光影、氣味、文字與情緒的微光。對你來說，生活不是只有趕路，而是「此刻的感受值不值得被記住」。",
@@ -720,7 +844,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         innerEssence:
           "你沒有被單一的性格標籤或過去的包袱框住，該理智時能冷靜拆解問題、該熱鬧時能接住全場、獨處時又能把日子過得很有味道。這瓶會隨光線折射出不同色彩的隱藏魔藥，代表你的靈魂擁有極高的自由度與當下感知力。",
         throughOthersEyes:
-          "好相處卻又帶著捉摸不透的魅力，不同圈子的朋友對你的形容常常完全不同，但大家都覺得跟你在一起很舒服、永遠有新鮮感。",
+          "好相處卻又帶點捉摸不透的魅力，不同圈子的朋友對你的形容常常完全不同，但大家都覺得跟你在一起很舒服、永遠有新鮮感。",
         prescription:
           "既然萃取出連煉金手札都沒記載的隱藏魔藥，今天就隨心所欲地寵愛自己一次，去吃那間想吃很久的店，或帶走任何讓你一眼心動的質感小物。",
         soulmateTitle: "焦糖海鹽與洋甘菊安神劑",
@@ -1023,15 +1147,21 @@ export function calculateQuizResult(
     }
   }
 
-  // 午夜聖誕秘境：8 結果判定
+  // 午夜聖誕秘境：均分版 8 結果判定
   if (quiz.slug === "christmas-magic-gift") {
-    const key = resolveChristmasMagicGiftResult(tally);
+    const key = resolveChristmasMagicGiftResult(tally, selectedOptionIds);
     if (quiz.results[key]) return quiz.results[key];
   }
 
-  // 靈魂能量充電站：6 結果判定
+  // 靈魂煉金術：均分版 8 結果判定
+  if (quiz.slug === "forbidden-grimoire") {
+    const key = resolveSoulAlchemyResult(tally, selectedOptionIds);
+    if (quiz.results[key]) return quiz.results[key];
+  }
+
+  // 靈魂能量充電站：均分版 6 結果判定
   if (quiz.slug === "soul-sanctuary") {
-    const key = resolveSoulSanctuaryResult(tally);
+    const key = resolveSoulSanctuaryResult(tally, selectedOptionIds);
     if (quiz.results[key]) return quiz.results[key];
   }
 

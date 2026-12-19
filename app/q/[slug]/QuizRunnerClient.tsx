@@ -4,10 +4,6 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { doc, increment, updateDoc } from "firebase/firestore";
 import { quizAnalytics } from "@/lib/analytics";
-import {
-  CHRISTMAS_ROLE_QUIZ_SKELETON,
-  resolveChristmasRoleResult,
-} from "@/lib/christmas-role-quiz";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { calculateQuizResult } from "@/lib/quiz-engine";
 import {
@@ -19,78 +15,6 @@ import { QuizDoc } from "@/types/quiz";
 import ShareActionBar from "@/components/ShareActionBar";
 import ResultShareCard from "@/components/ResultShareCard";
 import QuizArtworkSlot from "@/components/QuizArtworkSlot";
-
-type ChristmasBaseKey =
-  | "starlight_box"
-  | "hearth_ember"
-  | "silver_key"
-  | "nocturne_bloom";
-
-const CHRISTMAS_BASE_KEYS: ChristmasBaseKey[] = [
-  "starlight_box",
-  "hearth_ember",
-  "silver_key",
-  "nocturne_bloom",
-];
-
-function resolveChristmasMagicGiftKey(
-  quiz: QuizDoc,
-  answerIds: string[]
-): string {
-  const totals: Record<ChristmasBaseKey, number> = {
-    starlight_box: 0,
-    hearth_ember: 0,
-    silver_key: 0,
-    nocturne_bloom: 0,
-  };
-
-  quiz.questions.forEach((question, index) => {
-    const pickedId = answerIds[index];
-    const picked = question.options.find((opt) => opt.id === pickedId);
-    if (!picked?.scores) return;
-
-    CHRISTMAS_BASE_KEYS.forEach((key) => {
-      totals[key] += picked.scores[key] ?? 0;
-    });
-  });
-
-  const ranked = CHRISTMAS_BASE_KEYS.map((key) => ({
-    key,
-    score: totals[key],
-  })).sort((a, b) => b.score - a.score);
-
-  const highest = ranked[0];
-  const second = ranked[1];
-  const lowest = ranked[ranked.length - 1];
-
-  if (highest.score - lowest.score <= 2 && quiz.results.blank_scroll) {
-    return "blank_scroll";
-  }
-
-  if (highest.score - second.score <= 2) {
-    const pair = [highest.key, second.key].sort().join("+");
-    if (
-      pair === "nocturne_bloom+starlight_box" &&
-      quiz.results.moonlight_hourglass
-    ) {
-      return "moonlight_hourglass";
-    }
-    if (
-      pair === "hearth_ember+silver_key" &&
-      quiz.results.brass_compass
-    ) {
-      return "brass_compass";
-    }
-    if (
-      pair === "hearth_ember+starlight_box" &&
-      quiz.results.cocoa_mug
-    ) {
-      return "cocoa_mug";
-    }
-  }
-
-  return highest.key;
-}
 
 const DEFAULT_INTROS: Record<string, string> = {
   "christmas-magic-gift":
@@ -146,22 +70,7 @@ export default function QuizRunnerClient({
   const isFinished = hasStarted && answers.length >= initialQuiz.questions.length;
   const currentQuestion = initialQuiz.questions[stepIndex];
   const computedResult = isFinished
-    ? initialQuiz.slug === "christmas-magic-gift"
-      ? initialQuiz.results[resolveChristmasMagicGiftKey(initialQuiz, answers)] ??
-        calculateQuizResult(initialQuiz, answers)
-      : initialQuiz.slug === "christmas-role-flash"
-      ? (() => {
-          const questions = initialQuiz.questions?.length
-            ? initialQuiz.questions
-            : CHRISTMAS_ROLE_QUIZ_SKELETON.questions;
-          const resultMap =
-            initialQuiz.results && Object.keys(initialQuiz.results).length > 0
-              ? initialQuiz.results
-              : CHRISTMAS_ROLE_QUIZ_SKELETON.results;
-          const { roleKey } = resolveChristmasRoleResult(questions, answers);
-          return resultMap[roleKey] ?? calculateQuizResult(initialQuiz, answers);
-        })()
-      : calculateQuizResult(initialQuiz, answers)
+    ? calculateQuizResult(initialQuiz, answers)
     : null;
   const computedResultKey = computedResult?.key ?? "";
 
