@@ -20,11 +20,30 @@ const DEFAULT_INTROS: Record<string, string> = {
   "christmas-magic-gift":
     "冬夜微光灑落在秘境雪徑上，八份封存著不同心境的聖誕禮物正靜候著你。放慢呼吸，跟著直覺走進這場午夜占卜，看看此刻的靈魂最需要哪一份魔法陪伴。",
   "forbidden-grimoire":
-    "秘境書架深處放著一本只對有緣人顯影的禁書，一面寫著眾人眼中的你，另一面藏著熟人才能讀懂的反差篇章。翻開書頁，看看你的表裡之間有著怎樣的靈魂設定。",
+    "午夜的煉金工坊裡，玻璃燒瓶正隨著細雨聲微微共鳴。每個人的靈魂都由兩層截然不同的成分調配而成——上層漂浮著應對世界的保護色，瓶底沉澱著深夜獨處時的真實底色。憑直覺投入八種神秘原料，看看你的靈魂會萃取出哪一瓶表裡反差魔藥。",
   "soul-sanctuary":
     "當喧囂與待辦事項把能量一點一滴抽乾，你的靈魂其實早有想去棲息的地方。走進夜空與花海交織的秘境，找出最適合你此刻喘息、回血與重啟的避難所。",
   "christmas-role-flash":
     "五題輕量籤詩，從裝飾、氣味、燈光、餐桌到拆禮物的第一秒，找出你在平安夜最真實的角色。",
+};
+
+const REVEAL_CAPTIONS: Record<string, { title: string; sub: string }> = {
+  "christmas-magic-gift": {
+    title: "正在替你拆開午夜禮盒的火漆封印…",
+    sub: "冬夜微光正在凝結專屬於你此刻心境的魔法禮物",
+  },
+  "forbidden-grimoire": {
+    title: "正在將你的表裡魔藥注入琉璃瓶…",
+    sub: "坩堝裡的星塵與密語正在顯影你的雙層靈魂配方",
+  },
+  "soul-sanctuary": {
+    title: "正在推開夜空與花海交織的秘境木門…",
+    sub: "微風正指引你的靈魂前往最適合回血的棲息地",
+  },
+  "christmas-role-flash": {
+    title: "正在抽出你的平安夜命定角色籤詩…",
+    sub: "燭光與鈴聲正拼湊出你在聖誕夜最真實的模樣",
+  },
 };
 
 const REVEAL_MOTES = [
@@ -60,6 +79,7 @@ export default function QuizRunnerClient({
   const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showMotes, setShowMotes] = useState(false);
+  const [isRevealing, setIsRevealing] = useState(false);
 
   const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const transitionTimerRef = useRef<number | null>(null);
@@ -78,6 +98,11 @@ export default function QuizRunnerClient({
     initialQuiz.intro?.trim() ||
     DEFAULT_INTROS[initialQuiz.slug] ||
     initialQuiz.subtitle;
+
+  const revealCaption = REVEAL_CAPTIONS[initialQuiz.slug] || {
+    title: "正在蓋下命定火漆蠟印…",
+    sub: "羊皮書卷上的星光文字正在為你顯影",
+  };
 
   useEffect(() => {
     return () => {
@@ -98,6 +123,7 @@ export default function QuizRunnerClient({
     if (!isFinished) {
       revealHandledRef.current = false;
       setShowMotes(false);
+      setIsRevealing(false);
       return;
     }
 
@@ -114,10 +140,22 @@ export default function QuizRunnerClient({
       }
     }
 
+    // 啟動 1.5 秒火漆顯影過場與漂浮星塵
+    setIsRevealing(true);
     setShowMotes(true);
-    const moteTimer = window.setTimeout(() => setShowMotes(false), 1450);
 
-    return () => window.clearTimeout(moteTimer);
+    const revealTimer = window.setTimeout(() => {
+      setIsRevealing(false);
+    }, 1500);
+
+    const moteTimer = window.setTimeout(() => {
+      setShowMotes(false);
+    }, 2400);
+
+    return () => {
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(moteTimer);
+    };
   }, [isFinished, initialQuiz.slug, computedResultKey]);
 
   const handleStartQuiz = () => {
@@ -132,6 +170,7 @@ export default function QuizRunnerClient({
       setStepDir(1);
       setPendingOptionId(null);
       setCoverExiting(false);
+      setIsRevealing(false);
       setHasStarted(true);
     }, 180);
   };
@@ -169,6 +208,7 @@ export default function QuizRunnerClient({
     setStepIndex(0);
     setStepDir(1);
     setCoverExiting(false);
+    setIsRevealing(false);
     setHasStarted(false);
   };
 
@@ -188,6 +228,73 @@ export default function QuizRunnerClient({
 
   return (
     <main style={themeStyle}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes waxPulseGlow {
+          0%, 100% {
+            transform: scale(0.96);
+            box-shadow: 0 0 0 0 rgba(181, 137, 56, 0.45), 0 12px 28px rgba(114, 24, 28, 0.36);
+          }
+          50% {
+            transform: scale(1.04);
+            box-shadow: 0 0 0 16px rgba(181, 137, 56, 0), 0 16px 36px rgba(114, 24, 28, 0.48);
+          }
+        }
+
+        @keyframes waxRingSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes revealStageFade {
+          0% { opacity: 0; transform: scale(0.985); }
+          100% { opacity: 1; transform: scale(1); }
+        }
+
+        .wax-ceremony-stage {
+          min-height: 360px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 36px 20px;
+          animation: revealStageFade 0.32s ease-out forwards;
+        }
+
+        .wax-seal-medallion {
+          width: 96px;
+          height: 96px;
+          border-radius: 50%;
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: radial-gradient(circle at 32% 30%, #b83338 0%, #7d191d 70%, #520d10 100%);
+          border: 2px solid rgba(244, 212, 140, 0.78);
+          color: #ffeab3;
+          font-size: 32px;
+          animation: waxPulseGlow 1.5s ease-in-out infinite;
+          margin-bottom: 22px;
+        }
+
+        .wax-seal-medallion::before {
+          content: "";
+          position: absolute;
+          inset: -11px;
+          border-radius: 50%;
+          border: 1.5px dashed rgba(181, 137, 56, 0.65);
+          animation: waxRingSpin 9s linear infinite;
+        }
+
+        .wax-seal-medallion::after {
+          content: "";
+          position: absolute;
+          inset: 7px;
+          border-radius: 50%;
+          border: 1px solid rgba(255, 234, 179, 0.42);
+        }
+      `}} />
+
       <div
         style={{
           marginBottom: 14,
@@ -405,85 +512,116 @@ export default function QuizRunnerClient({
             </div>
           )}
 
-          <ResultShareCard
-            quiz={initialQuiz}
-            result={computedResult}
-            canvasRef={resultCanvasRef}
-          />
-
-          {computedResult.sponsorCard?.enabled && (
-            <div
-              style={{
-                padding: "16px 18px",
-                marginBottom: 14,
-                borderRadius: 12,
-                background: "rgba(142, 41, 44, 0.07)",
-                border: "1px solid rgba(142, 41, 44, 0.35)",
-              }}
-            >
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--wax-red)" }}>
-                ✦ 品牌特展配方・{computedResult.sponsorCard.brandName}
+          {isRevealing ? (
+            <div className="wax-ceremony-stage" role="status" aria-live="polite">
+              <div className="wax-seal-medallion" aria-hidden="true">
+                ✦
               </div>
-              <div style={{ fontSize: 17, fontWeight: 900, marginTop: 4 }}>
-                {computedResult.sponsorCard.title}
-              </div>
-              <p style={{ margin: "6px 0 12px", fontSize: 14, color: "var(--ink-muted)" }}>
-                {computedResult.sponsorCard.description}
-              </p>
-              <a
-                href={computedResult.sponsorCard.ctaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-parchment"
-                style={{ fontSize: 13.5 }}
-                onClick={() => {
-                  trackMetric("stats.sponsorClicks");
-                  quizAnalytics.clickSponsor(
-                    initialQuiz.slug,
-                    computedResult.sponsorCard!.brandName,
-                    computedResult.sponsorCard!.ctaUrl
-                  );
+              <div
+                style={{
+                  fontSize: "clamp(18px, 3.2vw, 22px)",
+                  fontWeight: 900,
+                  color: "var(--ink-primary)",
+                  letterSpacing: "0.06em",
+                  marginBottom: 8,
                 }}
               >
-                {computedResult.sponsorCard.ctaText}
-              </a>
+                {revealCaption.title}
+              </div>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 14,
+                  color: "var(--ink-muted)",
+                  lineHeight: 1.7,
+                }}
+              >
+                {revealCaption.sub}
+              </p>
             </div>
+          ) : (
+            <>
+              <ResultShareCard
+                quiz={initialQuiz}
+                result={computedResult}
+                canvasRef={resultCanvasRef}
+              />
+
+              {computedResult.sponsorCard?.enabled && (
+                <div
+                  style={{
+                    padding: "16px 18px",
+                    marginBottom: 14,
+                    borderRadius: 12,
+                    background: "rgba(142, 41, 44, 0.07)",
+                    border: "1px solid rgba(142, 41, 44, 0.35)",
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "var(--wax-red)" }}>
+                    ✦ 品牌特展配方・{computedResult.sponsorCard.brandName}
+                  </div>
+                  <div style={{ fontSize: 17, fontWeight: 900, marginTop: 4 }}>
+                    {computedResult.sponsorCard.title}
+                  </div>
+                  <p style={{ margin: "6px 0 12px", fontSize: 14, color: "var(--ink-muted)" }}>
+                    {computedResult.sponsorCard.description}
+                  </p>
+                  <a
+                    href={computedResult.sponsorCard.ctaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-parchment"
+                    style={{ fontSize: 13.5 }}
+                    onClick={() => {
+                      trackMetric("stats.sponsorClicks");
+                      quizAnalytics.clickSponsor(
+                        initialQuiz.slug,
+                        computedResult.sponsorCard!.brandName,
+                        computedResult.sponsorCard!.ctaUrl
+                      );
+                    }}
+                  >
+                    {computedResult.sponsorCard.ctaText}
+                  </a>
+                </div>
+              )}
+
+              <ShareActionBar
+                quiz={initialQuiz}
+                result={computedResult}
+                resultCanvasRef={resultCanvasRef}
+                onTrackShare={(ch) => {
+                  if (ch === "native") {
+                    trackMetric("stats.sharesThreads");
+                    quizAnalytics.shareResult(
+                      initialQuiz.slug,
+                      computedResult.key,
+                      "web_share"
+                    );
+                  }
+                  if (ch === "copy") {
+                    trackMetric("stats.sharesDownload");
+                    quizAnalytics.shareResult(
+                      initialQuiz.slug,
+                      computedResult.key,
+                      "download"
+                    );
+                  }
+                }}
+              />
+
+              <div style={{ marginTop: 18, textAlign: "center" }}>
+                <button
+                  type="button"
+                  className="btn-parchment"
+                  style={{ fontSize: 13 }}
+                  onClick={handleRestart}
+                >
+                  ↻ 重新占卜這份卷軸
+                </button>
+              </div>
+            </>
           )}
-
-          <ShareActionBar
-            quiz={initialQuiz}
-            result={computedResult}
-            resultCanvasRef={resultCanvasRef}
-            onTrackShare={(ch) => {
-              if (ch === "native") {
-                trackMetric("stats.sharesThreads");
-                quizAnalytics.shareResult(
-                  initialQuiz.slug,
-                  computedResult.key,
-                  "web_share"
-                );
-              }
-              if (ch === "copy") {
-                trackMetric("stats.sharesDownload");
-                quizAnalytics.shareResult(
-                  initialQuiz.slug,
-                  computedResult.key,
-                  "download"
-                );
-              }
-            }}
-          />
-
-          <div style={{ marginTop: 18, textAlign: "center" }}>
-            <button
-              type="button"
-              className="btn-parchment"
-              style={{ fontSize: 13 }}
-              onClick={handleRestart}
-            >
-              ↻ 重新占卜這份卷軸
-            </button>
-          </div>
         </section>
       )}
     </main>

@@ -428,7 +428,7 @@ export const DEFAULT_QUIZZES: QuizDoc[] = [
         title: "冬夜不凋的秘境花冠",
         subtitle: "給懂得在平凡日子裡留住美感與儀式感的浪漫派",
         resultImage:
-          "https://res.cloudinary.com/vzwvoik9/image/upload/v1797069631/%E6%98%9F%E5%A4%9C%E7%8E%AB%E7%91%B0%E7%8F%A0%E5%AF%B6%E7%9A%87%E5%86%A0%E0%B2%B2%E0%B3%8D%E0%B2%A0.png",
+          "https://res.cloudinary.com/vzwvoik9/image/upload/v1797069631/%E6%98%9F%E5%A4%9C%E7%8E%AB%E7%91%B0%E7%8F%A0%E5%AF%B6%E7%9A%87%E5%86%A0%E0%B2%BF%E0%B2%B7%E0%B3%8D%E0%B2%A0.png",
         keywords: ["生活儀式感", "美感敏銳", "細膩浪漫", "光影收藏家"],
         innerEssence:
           "你很擅長在看似平淡的日子裡，看見光影、氣味、文字與情緒的微光。對你來說，生活不是只有趕路，而是「此刻的感受值不值得被記住」。",
